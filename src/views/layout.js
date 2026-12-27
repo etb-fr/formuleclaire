@@ -61,7 +61,7 @@ export function renderLayout({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/styles.css?v=2">
   ${jsonLdScript}
 </head>
 <body>
@@ -180,7 +180,7 @@ export function renderLayout({
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   ${pageDataScript}
-  <script type="module" src="/assets/app.bundle.js"></script>
+  <script type="module" src="/assets/app.bundle.js?v=2"></script>
 </body>
 </html>`;
 }

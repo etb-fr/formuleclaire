@@ -207,8 +207,64 @@ function initChecker() {
   const familyTabs = appRoot.querySelectorAll('[data-family-filter]');
   const activeButtons = appRoot.querySelectorAll('[data-toggle-active]');
 
+  const trayCountEl = document.getElementById('tray-count');
+  const trayJumpLink = document.getElementById('tray-jump-link');
+  const pickerGrid = document.getElementById('active-picker-grid');
+  const expandBtn = document.getElementById('toggle-all-actives-btn');
+  const mobileBar = document.getElementById('mobile-verdict-bar');
+  const mvbBadge = document.getElementById('mvb-badge');
+  const mvbScore = document.getElementById('mvb-score');
+  const mvbJumpBtn = document.getElementById('mvb-jump-btn');
+  const checkerResults = document.getElementById('checker-results');
+  let resultsVisible = false;
+
+  function syncMobileVerdictBar() {
+    if (!mobileBar) return;
+    mobileBar.classList.toggle('is-hidden', resultsVisible || selectedSlugs.length === 0);
+  }
+
+  if (checkerResults && mobileBar && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        resultsVisible = entries.some((entry) => entry.isIntersecting);
+        syncMobileVerdictBar();
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(checkerResults);
+  }
+
+  function scrollToResults(e) {
+    e?.preventDefault();
+    checkerResults?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  mvbJumpBtn?.addEventListener('click', scrollToResults);
+  trayJumpLink?.addEventListener('click', scrollToResults);
+
+  expandBtn?.addEventListener('click', () => {
+    if (!pickerGrid) return;
+    const isCollapsed = pickerGrid.classList.toggle('is-collapsed-mobile');
+    expandBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+    expandBtn.textContent = isCollapsed ? `Voir les ${pageData.actives.length} actifs` : 'Afficher moins d’actifs';
+  });
+
   function renderCheckerState() {
     currentEval = evaluateRoutine(selectedSlugs, activeMap);
+    const count = currentEval.selectedActives.length;
+
+    if (trayCountEl) {
+      trayCountEl.textContent = `${count} actif${count > 1 ? 's' : ''} sélectionné${count > 1 ? 's' : ''}`;
+    }
+    if (trayJumpLink) {
+      trayJumpLink.textContent = `Verdict : ${currentEval.barrierScore}/100 ↓`;
+    }
+    if (mvbBadge) {
+      mvbBadge.textContent = `${currentEval.overallMeta.icon} ${currentEval.overallMeta.label}`;
+    }
+    if (mvbScore) {
+      mvbScore.textContent = `Barrière ${currentEval.barrierScore}/100 · ${count} actif${count > 1 ? 's' : ''}`;
+    }
+    syncMobileVerdictBar();
 
     // Tray
     if (trayEl) {
@@ -326,6 +382,16 @@ function initChecker() {
       const fam = tab.getAttribute('data-family-filter');
       familyTabs.forEach((t) => t.classList.remove('is-active'));
       tab.classList.add('is-active');
+      if (fam === 'Tous') {
+        if (expandBtn) {
+          expandBtn.hidden = false;
+          const isCollapsed = expandBtn.getAttribute('aria-expanded') !== 'true';
+          pickerGrid?.classList.toggle('is-collapsed-mobile', isCollapsed);
+        }
+      } else {
+        if (expandBtn) expandBtn.hidden = true;
+        pickerGrid?.classList.remove('is-collapsed-mobile');
+      }
       activeButtons.forEach((btn) => {
         if (fam === 'Tous') {
           btn.hidden = false;
@@ -684,17 +750,36 @@ function initShareCardDialog() {
 
 function initDupesInteractions() {
   const filterBtns = document.querySelectorAll('[data-dupe-filter]');
-  const dupeCards = document.querySelectorAll('.dupe-card');
+  const dupeCards = document.querySelectorAll('#dupes-list .dupe-card');
+  const dupesSearch = document.getElementById('dupes-search-input');
+  const dupesEmpty = document.getElementById('dupes-empty');
+  let activeCat = 'Toutes';
+
+  function applyDupesFilter() {
+    if (!dupeCards.length) return;
+    const q = (dupesSearch?.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+    dupeCards.forEach((card) => {
+      const catOk = activeCat === 'Toutes' || card.getAttribute('data-category') === activeCat;
+      const haystack = `${card.textContent || ''} ${card.getAttribute('data-active') || ''}`.toLowerCase();
+      const queryOk = !q || haystack.includes(q);
+      const show = catOk && queryOk;
+      card.hidden = !show;
+      if (show) visibleCount += 1;
+    });
+    if (dupesEmpty) dupesEmpty.hidden = visibleCount > 0;
+  }
+
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const cat = btn.getAttribute('data-dupe-filter');
+      activeCat = btn.getAttribute('data-dupe-filter') || 'Toutes';
       filterBtns.forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
-      dupeCards.forEach((card) => {
-        card.hidden = cat !== 'Toutes' && card.getAttribute('data-category') !== cat;
-      });
+      applyDupesFilter();
     });
   });
+
+  dupesSearch?.addEventListener('input', applyDupesFilter);
 
   document.querySelectorAll('[data-vote-btn]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -736,7 +821,7 @@ function initDupesInteractions() {
           const pct = total > 0 ? Math.round(((data.agreeCount || 0) / total) * 100) : 100;
           if (summary) {
             const prefix = summary.textContent.split('·')[0].trim();
-            summary.textContent = `${prefix} · ${pct}% d’accord (${total} avis)`;
+            summary.textContent = `${prefix} · ${pct}% d’accord (${total})`;
           }
         }
         showToast('Merci pour votre avis.');
@@ -745,6 +830,55 @@ function initDupesInteractions() {
       }
     });
   });
+}
+
+function initActifsInteractions() {
+  const searchInput = document.getElementById('actifs-search-input');
+  const familyBtns = document.querySelectorAll('[data-actifs-family]');
+  const cards = document.querySelectorAll('[data-active-card]');
+  const secTrends = document.getElementById('actifs-section-trends');
+  const secClassics = document.getElementById('actifs-section-classics');
+  const emptyEl = document.getElementById('actifs-empty');
+  if (!cards.length) return;
+
+  let activeFam = 'Tous';
+
+  function applyActifsFilter() {
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    let trendsVisible = 0;
+    let classicsVisible = 0;
+
+    cards.forEach((card) => {
+      const fam = card.getAttribute('data-family') || '';
+      const isTrend = card.getAttribute('data-trend') === '1';
+      const famOk =
+        activeFam === 'Tous' ||
+        (activeFam === 'Tendances 2027' ? isTrend : fam === activeFam);
+      const haystack = `${card.getAttribute('data-name') || ''} ${card.getAttribute('data-inci') || ''} ${card.textContent || ''}`.toLowerCase();
+      const queryOk = !q || haystack.includes(q);
+      const show = famOk && queryOk;
+      card.hidden = !show;
+      if (show) {
+        if (isTrend) trendsVisible += 1;
+        else classicsVisible += 1;
+      }
+    });
+
+    if (secTrends) secTrends.hidden = trendsVisible === 0;
+    if (secClassics) secClassics.hidden = classicsVisible === 0;
+    if (emptyEl) emptyEl.hidden = trendsVisible + classicsVisible > 0;
+  }
+
+  familyBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFam = btn.getAttribute('data-actifs-family') || 'Tous';
+      familyBtns.forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      applyActifsFilter();
+    });
+  });
+
+  searchInput?.addEventListener('input', applyActifsFilter);
 }
 
 async function hydrateUserVotes(user) {
@@ -859,7 +993,7 @@ async function loadAdmin(user) {
     return;
   }
 
-  if (user.email !== ADMIN_EMAIL) {
+  if (user.email !== ADMIN_EMAIL || !user.emailVerified) {
     gate.hidden = false;
     panel.hidden = true;
     if (gateErr) {
@@ -981,6 +1115,7 @@ document.getElementById('admin-dupe-form')?.addEventListener('submit', async (e)
 initChecker();
 initShareCardDialog();
 initDupesInteractions();
+initActifsInteractions();
 
 onAuthStateChanged(auth, (user) => {
   if (authHeaderBtn) {
