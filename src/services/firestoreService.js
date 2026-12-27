@@ -60,6 +60,7 @@ const cache = {
   actives: { data: null, ts: 0 },
   dupes: { data: null, ts: 0 },
   affiliate: { data: null, ts: 0 },
+  seo: { data: null, ts: 0 },
 };
 
 let seedPromise = null;
@@ -71,6 +72,7 @@ export function invalidateCache(key) {
     cache.actives.ts = 0;
     cache.dupes.ts = 0;
     cache.affiliate.ts = 0;
+    cache.seo.ts = 0;
   }
 }
 
@@ -449,4 +451,192 @@ export async function updateAffiliateConfig(payload) {
   await ref.set(next);
   invalidateCache('affiliate');
   return next;
+}
+
+// --- CONFIGURATION SEO (GOOGLE SEARCH CONSOLE) ---
+
+export function extractGoogleVerificationToken(raw) {
+  let value = String(raw || '').trim();
+  if (!value) return '';
+  if (/<meta/i.test(value) && /content\s*=/i.test(value)) {
+    const match = value.match(/content\s*=\s*["']([^"']+)["']/i);
+    if (!match) {
+      const err = new Error('Code Google Search Console invalide.');
+      err.statusCode = 400;
+      throw err;
+    }
+    value = match[1].trim();
+  }
+  if (!/^[A-Za-z0-9._-]{8,128}$/.test(value)) {
+    const err = new Error('Code Google Search Console invalide.');
+    err.statusCode = 400;
+    throw err;
+  }
+  return value;
+}
+
+export async function getSiteSeoConfig() {
+  const now = Date.now();
+  if (cache.seo.data && now - cache.seo.ts < CACHE_TTL_MS) {
+    return cache.seo.data;
+  }
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection('siteMeta').doc('seo').get();
+    if (snap.exists) {
+      const token = String(snap.data()?.googleSiteVerification || '');
+      const cfg = { googleSiteVerification: token };
+      cache.seo = { data: cfg, ts: now };
+      return cfg;
+    }
+  } catch (err) {
+    console.warn('Lecture Firestore siteMeta/seo échouée:', err.message);
+  }
+  const fallback = { googleSiteVerification: String(process.env.GOOGLE_SITE_VERIFICATION || '').trim() };
+  cache.seo = { data: fallback, ts: now };
+  return fallback;
+}
+
+export async function updateSiteSeoConfig(rawInput) {
+  const token = extractGoogleVerificationToken(rawInput);
+  const db = getAdminDb();
+  await db.collection('siteMeta').doc('seo').set({
+    googleSiteVerification: token,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  invalidateCache('seo');
+  return { googleSiteVerification: token };
+}
+
+// --- TÉLÉMÉTRIE ANONYMISÉE (RECHERCHES & PAGES VUES, SANS COOKIES) ---
+
+function toTelemetryDocId(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+export async function recordSearchQuery({ term, source, matched }) {
+  const cleanTerm = String(term || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 48);
+  if (cleanTerm.length < 2) return;
+  const docId = toTelemetryDocId(cleanTerm);
+  if (!docId) return;
+  const safeSource = ['checker', 'dupes', 'actifs'].includes(source) ? source : 'checker';
+  try {
+    const db = getAdminDb();
+    await db.collection('searchTelemetry').doc(docId).set(
+      {
+        term: cleanTerm,
+        source: safeSource,
+        matched: Boolean(matched),
+        count: FieldValue.increment(1),
+        lastSearchedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Écriture searchTelemetry ignorée:', err.message);
+  }
+}
+
+export async function getSearchStats(limitCount = 25) {
+  try {
+    const db = getAdminDb();
+    const snap = await db
+      .collection('searchTelemetry')
+      .orderBy('count', 'desc')
+      .limit(limitCount)
+      .get();
+    const rows = snap.docs.map((d) => {
+      const data = d.data() || {};
+      return {
+        term: String(data.term || d.id),
+        source: String(data.source || 'checker'),
+        matched: Boolean(data.matched),
+        count: Math.max(0, Math.round(Number(data.count) || 0)),
+      };
+    });
+    return {
+      topSearches: rows.slice(0, 15),
+      zeroResultSearches: rows.filter((r) => !r.matched).slice(0, 10),
+    };
+  } catch (err) {
+    console.warn('Lecture searchTelemetry échouée:', err.message);
+    return { topSearches: [], zeroResultSearches: [] };
+  }
+}
+
+const pendingViews = new Map();
+let pendingViewTotal = 0;
+let flushTimer = null;
+
+async function flushPageViews() {
+  if (pendingViews.size === 0) return;
+  const snapshot = Array.from(pendingViews.entries());
+  pendingViews.clear();
+  pendingViewTotal = 0;
+  try {
+    const db = getAdminDb();
+    const batch = db.batch();
+    const now = FieldValue.serverTimestamp();
+    for (const [viewPath, delta] of snapshot) {
+      const docId = viewPath === '/' ? 'home' : toTelemetryDocId(viewPath);
+      if (!docId) continue;
+      batch.set(
+        db.collection('pageViews').doc(docId),
+        {
+          path: viewPath,
+          count: FieldValue.increment(delta),
+          lastViewedAt: now,
+        },
+        { merge: true }
+      );
+    }
+    await batch.commit();
+  } catch (err) {
+    console.warn('Flush pageViews ignoré:', err.message);
+  }
+}
+
+export function recordPageView(canonicalPath) {
+  const safePath = String(canonicalPath || '/').split('?')[0].slice(0, 120) || '/';
+  pendingViews.set(safePath, (pendingViews.get(safePath) || 0) + 1);
+  pendingViewTotal += 1;
+  if (pendingViewTotal >= 15) {
+    flushPageViews().catch(() => {});
+    return;
+  }
+  if (!flushTimer) {
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      flushPageViews().catch(() => {});
+    }, 30_000);
+    if (typeof flushTimer.unref === 'function') flushTimer.unref();
+  }
+}
+
+export async function getTopPages(limitCount = 15) {
+  await flushPageViews().catch(() => {});
+  try {
+    const db = getAdminDb();
+    const snap = await db
+      .collection('pageViews')
+      .orderBy('count', 'desc')
+      .limit(limitCount)
+      .get();
+    return snap.docs.map((d) => {
+      const data = d.data() || {};
+      return {
+        path: String(data.path || '/'),
+        count: Math.max(0, Math.round(Number(data.count) || 0)),
+      };
+    });
+  } catch (err) {
+    console.warn('Lecture pageViews échouée:', err.message);
+    return [];
+  }
 }

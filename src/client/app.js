@@ -96,6 +96,40 @@ function escapeText(s) {
     .replace(/'/g, '&#39;');
 }
 
+function formatEurClient(val) {
+  return `${Number(val || 0).toFixed(2).replace('.', ',')} €`;
+}
+
+function dupePricePer10ml(price, vol) {
+  const v = Number(vol) || 30;
+  return (Number(price) / v) * 10;
+}
+
+const telemetryTimers = new Map();
+const sentTelemetryKeys = new Set();
+
+function scheduleSearchTelemetry(rawQuery, source, matched) {
+  const norm = String(rawQuery || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 48);
+  const prevTimer = telemetryTimers.get(source);
+  if (prevTimer) clearTimeout(prevTimer);
+  if (norm.length < 2) return;
+  const key = `${source}:${norm}:${Boolean(matched)}`;
+  if (sentTelemetryKeys.has(key)) return;
+
+  const timer = setTimeout(() => {
+    telemetryTimers.delete(source);
+    if (sentTelemetryKeys.has(key)) return;
+    sentTelemetryKeys.add(key);
+    fetch('/api/telemetry/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ term: norm, source, matched: Boolean(matched) }),
+      keepalive: true,
+    }).catch(() => {});
+  }, 950);
+  telemetryTimers.set(source, timer);
+}
+
 // Fallback light-dismiss <dialog closedby="any"> pour Safari
 if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
   const outside = (e, dialog) => {
@@ -358,6 +392,81 @@ function initChecker() {
           .join('');
       }
     }
+
+    renderVerdictDupes(selectedSlugs);
+  }
+
+  function renderVerdictDupes(slugs) {
+    const box = document.getElementById('verdict-dupes-box');
+    const listEl = document.getElementById('verdict-dupes-list');
+    const allDupes = Array.isArray(pageData.dupes) ? pageData.dupes : [];
+    if (!box || !listEl || !allDupes.length) return;
+
+    const slugSet = new Set(slugs || []);
+    const matching = allDupes
+      .filter((d) => slugSet.has(d.activeSlug))
+      .map((d) => {
+        const orig10 = dupePricePer10ml(d.originalPrice, d.originalVolumeMl);
+        const dupe10 = dupePricePer10ml(d.dupePrice, d.dupeVolumeMl);
+        const savingsPct = orig10 > 0 ? Math.max(0, Math.round(((orig10 - dupe10) / orig10) * 100)) : 0;
+        return { d, dupe10, savingsPct };
+      })
+      .sort((a, b) => b.savingsPct - a.savingsPct || (b.d.agreeCount || 0) - (a.d.agreeCount || 0));
+
+    const picked = [];
+    const usedActives = new Set();
+    for (const item of matching) {
+      if (picked.length >= 2) break;
+      if (!usedActives.has(item.d.activeSlug)) {
+        picked.push(item);
+        usedActives.add(item.d.activeSlug);
+      }
+    }
+    for (const item of matching) {
+      if (picked.length >= 2) break;
+      if (!picked.includes(item)) picked.push(item);
+    }
+
+    if (!picked.length) {
+      box.hidden = true;
+      listEl.innerHTML = '';
+      return;
+    }
+
+    listEl.innerHTML = picked
+      .map(({ d, dupe10, savingsPct }) => {
+        let merchantKey = '';
+        let merchantName = '';
+        if (d.amazonUrl) {
+          merchantKey = 'amazon';
+          merchantName = 'Amazon';
+        } else if (d.sephoraUrl) {
+          merchantKey = 'sephora';
+          merchantName = 'Sephora';
+        } else if (d.nocibeUrl) {
+          merchantKey = 'nocibe';
+          merchantName = 'Nocibé';
+        }
+        const slug = escapeText(d.slug);
+        return `<article class="verdict-dupe-item">
+          <div class="verdict-dupe-top">
+            <span class="card-kicker">${escapeText(d.dupeBrand)} vs ${escapeText(d.originalBrand)}</span>
+            <span class="saving-badge">-${savingsPct}%</span>
+          </div>
+          <p class="verdict-dupe-title">${escapeText(d.dupeName)}</p>
+          <div class="verdict-dupe-prices">
+            <strong class="mono">${formatEurClient(d.dupePrice)}</strong>
+            <span class="dupe-price is-original">${formatEurClient(d.originalPrice)}</span>
+            <span class="dupe-unit">${formatEurClient(dupe10)}/10ml</span>
+          </div>
+          <div class="verdict-dupe-actions">
+            ${merchantKey ? `<a href="/go/${slug}/${merchantKey}" rel="sponsored nofollow noopener" target="_blank" class="btn-primary btn-compact">Voir sur ${merchantName}</a>` : ''}
+            <a href="/dupes/${slug}" class="btn-secondary btn-compact">Comparer</a>
+          </div>
+        </article>`;
+      })
+      .join('');
+    box.hidden = false;
   }
 
   activeButtons.forEach((btn) => {
@@ -452,6 +561,8 @@ function initChecker() {
         </button></li>`
       );
     }
+
+    scheduleSearchTelemetry(q, 'checker', items.length > 0);
 
     if (!items.length) {
       suggestionsEl.innerHTML = '<li style="padding:10px 12px;color:#757c77;font-size:0.86rem">Aucun résultat trouvé.</li>';
@@ -768,6 +879,7 @@ function initDupesInteractions() {
       if (show) visibleCount += 1;
     });
     if (dupesEmpty) dupesEmpty.hidden = visibleCount > 0;
+    if (q.length >= 2) scheduleSearchTelemetry(q, 'dupes', visibleCount > 0);
   }
 
   filterBtns.forEach((btn) => {
@@ -867,6 +979,7 @@ function initActifsInteractions() {
     if (secTrends) secTrends.hidden = trendsVisible === 0;
     if (secClassics) secClassics.hidden = classicsVisible === 0;
     if (emptyEl) emptyEl.hidden = trendsVisible + classicsVisible > 0;
+    if (q.length >= 2) scheduleSearchTelemetry(q, 'actifs', trendsVisible + classicsVisible > 0);
   }
 
   familyBtns.forEach((btn) => {
@@ -1015,6 +1128,57 @@ async function loadAdmin(user) {
     gate.hidden = true;
     panel.hidden = false;
 
+    const seoForm = document.getElementById('admin-seo-form');
+    const seoStatus = document.getElementById('seo-gsc-status');
+    const gscToken = data.seo?.googleSiteVerification || '';
+    if (seoForm) {
+      seoForm.googleSiteVerification.value = gscToken;
+    }
+    if (seoStatus) {
+      seoStatus.textContent = gscToken ? 'Balise active' : 'Non configurée';
+      seoStatus.classList.toggle('is-active', Boolean(gscToken));
+    }
+
+    const zeroEl = document.getElementById('admin-zero-searches');
+    const topSearchEl = document.getElementById('admin-top-searches');
+    const topPagesEl = document.getElementById('admin-top-pages');
+    const zeroRows = data.searchStats?.zeroResultSearches || [];
+    const topRows = data.searchStats?.topSearches || [];
+    const pageRows = data.topPages || [];
+
+    if (zeroEl) {
+      zeroEl.innerHTML = zeroRows.length
+        ? `<ul class="insight-list">${zeroRows
+            .map(
+              (r) =>
+                `<li class="insight-row"><span class="insight-term"><strong>${escapeText(r.term)}</strong> <small style="color:#757c77">(${escapeText(r.source)})</small></span><span class="insight-pill-miss mono">${r.count}×</span></li>`
+            )
+            .join('')}</ul>`
+        : '<p class="insight-empty">Aucune recherche manquante enregistrée pour le moment.</p>';
+    }
+
+    if (topSearchEl) {
+      topSearchEl.innerHTML = topRows.length
+        ? `<ul class="insight-list">${topRows
+            .map(
+              (r) =>
+                `<li class="insight-row"><span class="insight-term">${escapeText(r.term)} <small style="color:#757c77">(${escapeText(r.source)})</small></span><span class="mono">${r.count}×</span></li>`
+            )
+            .join('')}</ul>`
+        : '<p class="insight-empty">Aucune recherche enregistrée pour le moment.</p>';
+    }
+
+    if (topPagesEl) {
+      topPagesEl.innerHTML = pageRows.length
+        ? `<ul class="insight-list">${pageRows
+            .map(
+              (p) =>
+                `<li class="insight-row"><a class="insight-term" href="${escapeText(p.path)}">${escapeText(p.path)}</a><span class="mono">${p.count} vue${p.count > 1 ? 's' : ''}</span></li>`
+            )
+            .join('')}</ul>`
+        : '<p class="insight-empty">Les vues apparaîtront au fil des visites.</p>';
+    }
+
     const affForm = document.getElementById('admin-affiliate-form');
     if (affForm && data.affiliate) {
       affForm.amazonTag.value = data.affiliate.amazonTag || '';
@@ -1061,6 +1225,32 @@ async function loadAdmin(user) {
 }
 
 document.getElementById('admin-signin-btn')?.addEventListener('click', ensureSignedIn);
+
+document.getElementById('admin-seo-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const user = auth.currentUser;
+  if (!user) return;
+  const form = e.currentTarget;
+  const token = await user.getIdToken();
+  const res = await fetch('/api/admin/seo', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ googleSiteVerification: form.googleSiteVerification.value }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.seo) {
+    const cleanToken = data.seo.googleSiteVerification || '';
+    form.googleSiteVerification.value = cleanToken;
+    const seoStatus = document.getElementById('seo-gsc-status');
+    if (seoStatus) {
+      seoStatus.textContent = cleanToken ? 'Balise active' : 'Non configurée';
+      seoStatus.classList.toggle('is-active', Boolean(cleanToken));
+    }
+    showToast(cleanToken ? 'Balise Google Search Console enregistrée.' : 'Balise retirée.');
+  } else {
+    showToast(data.error || 'Enregistrement impossible.');
+  }
+});
 
 document.getElementById('admin-affiliate-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();

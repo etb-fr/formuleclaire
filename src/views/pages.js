@@ -98,11 +98,67 @@ export function renderDupeCard(dupe, activeMap, { showDetailLink = true } = {}) 
   </article>`;
 }
 
+function pickRecommendedDupes(selectedSlugs, dupes, limit = 2) {
+  const slugSet = new Set(selectedSlugs || []);
+  const matching = (dupes || [])
+    .filter((d) => slugSet.has(d.activeSlug))
+    .map((d) => ({ dupe: d, metrics: computeDupeMetrics(d) }))
+    .sort((a, b) => b.metrics.savingsPct - a.metrics.savingsPct || (b.dupe.agreeCount || 0) - (a.dupe.agreeCount || 0));
+
+  const picked = [];
+  const usedActives = new Set();
+  for (const item of matching) {
+    if (picked.length >= limit) break;
+    if (!usedActives.has(item.dupe.activeSlug)) {
+      picked.push(item);
+      usedActives.add(item.dupe.activeSlug);
+    }
+  }
+  for (const item of matching) {
+    if (picked.length >= limit) break;
+    if (!picked.includes(item)) picked.push(item);
+  }
+  return picked;
+}
+
+function renderVerdictDupeItem({ dupe, metrics }) {
+  let merchantKey = '';
+  let merchantName = '';
+  if (dupe.amazonUrl) {
+    merchantKey = 'amazon';
+    merchantName = 'Amazon';
+  } else if (dupe.sephoraUrl) {
+    merchantKey = 'sephora';
+    merchantName = 'Sephora';
+  } else if (dupe.nocibeUrl) {
+    merchantKey = 'nocibe';
+    merchantName = 'Nocibé';
+  }
+  const slug = escapeHtml(dupe.slug);
+  return `<article class="verdict-dupe-item">
+    <div class="verdict-dupe-top">
+      <span class="card-kicker">${escapeHtml(dupe.dupeBrand)} vs ${escapeHtml(dupe.originalBrand)}</span>
+      <span class="saving-badge">-${metrics.savingsPct}%</span>
+    </div>
+    <p class="verdict-dupe-title">${escapeHtml(dupe.dupeName)}</p>
+    <div class="verdict-dupe-prices">
+      <strong class="mono">${formatEur(dupe.dupePrice)}</strong>
+      <span class="dupe-price is-original">${formatEur(dupe.originalPrice)}</span>
+      <span class="dupe-unit">${formatEur(metrics.dupe10)}/10ml</span>
+    </div>
+    <div class="verdict-dupe-actions">
+      ${merchantKey ? `<a href="/go/${slug}/${merchantKey}" rel="sponsored nofollow noopener" target="_blank" class="btn-primary btn-compact">Voir sur ${merchantName}</a>` : ''}
+      <a href="/dupes/${slug}" class="btn-secondary btn-compact">Comparer</a>
+    </div>
+  </article>`;
+}
+
 export function renderHomePage({ actives, dupes, routines, preselected = [] }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const families = ['Tous', 'Tendances 2027', ...new Set(actives.map((a) => a.family))];
   const initialSlugs = preselected.length ? preselected : ['niacinamide', 'retinol', 'ceramides'];
   const initialEval = evaluateRoutine(initialSlugs, activeMap);
+  const recommendedDupes = pickRecommendedDupes(initialSlugs, dupes, 2);
 
   const popularPairs = [
     ['retinol', 'vitamine-c'],
@@ -231,6 +287,16 @@ export function renderHomePage({ actives, dupes, routines, preselected = [] }) {
           <button type="button" id="save-routine-btn" class="btn-primary">Sauvegarder dans Ma Trousse</button>
           <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
         </div>
+
+        <section id="verdict-dupes-box" class="verdict-dupes-box"${recommendedDupes.length ? '' : ' hidden'} aria-label="Alternatives recommandées pour votre routine">
+          <div class="verdict-dupes-head">
+            <h3>Alternatives futées pour cette routine</h3>
+            <span class="card-kicker">Liens partenaires</span>
+          </div>
+          <div id="verdict-dupes-list" class="verdict-dupes-list">
+            ${recommendedDupes.map((item) => renderVerdictDupeItem(item)).join('')}
+          </div>
+        </section>
 
         <ul id="pair-results" class="pair-result-list">
           ${initialEval.pairs
@@ -791,6 +857,45 @@ export function renderAdminPage({ actives, dupes }) {
 
   <div id="admin-panel" hidden>
     <section class="surface">
+      <div class="gsc-head">
+        <h2>Indexation Google (Search Console)</h2>
+        <span id="seo-gsc-status" class="gsc-status-pill">Non configurée</span>
+      </div>
+      <p class="gsc-hint">
+        Collez votre code ou la balise HTML <code>&lt;meta name=&quot;google-site-verification&quot; …&gt;</code> puis soumettez le sitemap :
+        <strong class="mono">https://formuleclaire.cloud.run/sitemap.xml</strong>
+      </p>
+      <form id="admin-seo-form" class="form-grid">
+        <div class="field">
+          <label for="seo-gsc-token">Code ou balise HTML Google Search Console</label>
+          <input id="seo-gsc-token" name="googleSiteVerification" type="text" placeholder="Collez le code ou <meta name=&quot;google-site-verification&quot; ...>" autocomplete="off">
+        </div>
+        <div>
+          <button type="submit" class="btn-primary">Enregistrer la balise Google</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="surface section-block">
+      <h2>Insights trafic &amp; recherches (RGPD, sans cookies)</h2>
+      <p class="gsc-hint">Repérez les produits viraux demandés et les pages qui attirent le plus de visiteuses pour prioriser vos prochains dupes.</p>
+      <div class="admin-insights-grid">
+        <div class="insight-block">
+          <h3>Recherches sans résultat</h3>
+          <div id="admin-zero-searches"><p class="insight-empty">Aucune recherche manquante enregistrée pour le moment.</p></div>
+        </div>
+        <div class="insight-block">
+          <h3>Recherches les plus fréquentes</h3>
+          <div id="admin-top-searches"><p class="insight-empty">Aucune recherche enregistrée pour le moment.</p></div>
+        </div>
+        <div class="insight-block insight-block-wide">
+          <h3>Pages les plus consultées</h3>
+          <div id="admin-top-pages"><p class="insight-empty">Les vues apparaîtront au fil des visites.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface section-block">
       <h2>Identifiants d’affiliation</h2>
       <form id="admin-affiliate-form" class="form-grid form-grid-2">
         <div class="field">

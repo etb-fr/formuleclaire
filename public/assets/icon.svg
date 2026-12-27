@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Formule Claire">
+  <rect width="180" height="180" rx="40" fill="#2F4A3C"/>
+  <circle cx="90" cy="90" r="68" fill="none" stroke="#FDFBF7" stroke-width="4" stroke-opacity="0.72"/>
+  <text x="90" y="109" text-anchor="middle" fill="#FDFBF7" font-family="Georgia, 'Liberation Serif', serif" font-size="64" font-weight="600" letter-spacing="-2">FC</text>
+</svg>

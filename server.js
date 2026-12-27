@@ -7,6 +7,12 @@ import {
   getActives,
   getDupes,
   getAffiliateConfig,
+  getSiteSeoConfig,
+  updateSiteSeoConfig,
+  recordSearchQuery,
+  getSearchStats,
+  recordPageView,
+  getTopPages,
   getAdminAuth,
   decorateAffiliateUrl,
   recordDupeClick,
@@ -51,6 +57,30 @@ function getBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
+function isHumanRequest(req) {
+  const ua = req.get('user-agent') || '';
+  return !/bot|crawl|spider|slurp|bingpreview|lighthouse|headless|curl|wget|facebookexternalhit|pinterest/i.test(ua);
+}
+
+const telemetryRateBuckets = new Map();
+function allowTelemetry(ip) {
+  const key = String(ip || 'unknown');
+  const now = Date.now();
+  const windowMs = 60_000;
+  let bucket = telemetryRateBuckets.get(key);
+  if (!bucket || now > bucket.resetAt) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    telemetryRateBuckets.set(key, bucket);
+    if (telemetryRateBuckets.size > 1000) {
+      for (const [k, v] of telemetryRateBuckets.entries()) {
+        if (now > v.resetAt) telemetryRateBuckets.delete(k);
+      }
+    }
+  }
+  bucket.count += 1;
+  return bucket.count <= 25;
+}
+
 async function verifyBearerToken(req) {
   const header = req.get('authorization') || '';
   if (!header.startsWith('Bearer ')) return null;
@@ -87,10 +117,16 @@ async function requireAdmin(req, res, next) {
 // --- ROUTES SSR PRINCIPALES ---
 
 app.get('/', async (req, res) => {
-  const [actives, dupes, aff] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([
+    getActives(),
+    getDupes(),
+    getAffiliateConfig(),
+    getSiteSeoConfig(),
+  ]);
   const validSet = new Set(actives.map((a) => a.slug));
   const rawPre = String(req.query.actifs || '').split(',').map((s) => s.trim()).filter((s) => validSet.has(s));
   const baseUrl = getBaseUrl(req);
+  if (isHumanRequest(req)) recordPageView('/');
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -103,6 +139,25 @@ app.get('/', async (req, res) => {
     description: 'Vérificateur gratuit de compatibilité d’actifs skincare, score barrière cutanée et comparateur de dupes d’actifs.',
   };
 
+  const compactDupes = dupes.map((d) => ({
+    slug: d.slug,
+    activeSlug: d.activeSlug,
+    category: d.category,
+    originalBrand: d.originalBrand,
+    originalName: d.originalName,
+    originalPrice: d.originalPrice,
+    originalVolumeMl: d.originalVolumeMl,
+    dupeBrand: d.dupeBrand,
+    dupeName: d.dupeName,
+    dupePrice: d.dupePrice,
+    dupeVolumeMl: d.dupeVolumeMl,
+    amazonUrl: d.amazonUrl,
+    sephoraUrl: d.sephoraUrl,
+    nocibeUrl: d.nocibeUrl,
+    agreeCount: d.agreeCount,
+    disagreeCount: d.disagreeCount,
+  }));
+
   const html = renderLayout({
     title: 'Formule Claire — Vérificateur skincare & Dupes d’actifs',
     description:
@@ -112,9 +167,11 @@ app.get('/', async (req, res) => {
     activeNav: 'verifier',
     jsonLd,
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     pageData: {
       page: 'home',
       actives,
+      dupes: compactDupes,
       products: VIRAL_PRODUCTS,
       preselected: rawPre.slice(0, 12),
     },
@@ -124,7 +181,7 @@ app.get('/', async (req, res) => {
 });
 
 app.get('/melanger/:pairSlug', async (req, res) => {
-  const [actives, dupes, aff] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
   const validSet = new Set(actives.map((a) => a.slug));
   const parsed = parsePairSlug(req.params.pairSlug, validSet);
   if (!parsed) {
@@ -135,6 +192,7 @@ app.get('/melanger/:pairSlug', async (req, res) => {
         canonicalPath: req.path,
         baseUrl: getBaseUrl(req),
         disclosureNote: aff.disclosureNote,
+        googleSiteVerification: seo.googleSiteVerification,
         body: '<section class="surface"><h1>Combinaison introuvable</h1><p>Retournez au vérificateur pour sélectionner deux actifs valides.</p><a href="/" class="btn-primary">Ouvrir le vérificateur</a></section>',
       })
     );
@@ -143,6 +201,9 @@ app.get('/melanger/:pairSlug', async (req, res) => {
   if (req.params.pairSlug !== parsed.canonical) {
     return res.redirect(301, `/melanger/${parsed.canonical}`);
   }
+
+  const canonicalPath = `/melanger/${parsed.canonical}`;
+  if (isHumanRequest(req)) recordPageView(canonicalPath);
 
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const activeA = activeMap.get(parsed.a);
@@ -172,7 +233,7 @@ app.get('/melanger/:pairSlug', async (req, res) => {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
         { '@type': 'ListItem', position: 2, name: 'Actifs', item: `${baseUrl}/actifs` },
-        { '@type': 'ListItem', position: 3, name: `${activeA.name} + ${activeB.name}`, item: `${baseUrl}/melanger/${parsed.canonical}` },
+        { '@type': 'ListItem', position: 3, name: `${activeA.name} + ${activeB.name}`, item: `${baseUrl}${canonicalPath}` },
       ],
     },
   ];
@@ -180,11 +241,12 @@ app.get('/melanger/:pairSlug', async (req, res) => {
   const html = renderLayout({
     title: `Peut-on mélanger ${activeA.name} et ${activeB.name} ?`,
     description: `${compatibility.meta.label} : ${compatibility.headline}. Ordre d’application matin et soir et alternatives accessibles.`,
-    canonicalPath: `/melanger/${parsed.canonical}`,
+    canonicalPath,
     baseUrl,
     activeNav: 'verifier',
     jsonLd,
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     pageData: {
       page: 'pair',
       actives: [activeA, activeB],
@@ -196,7 +258,8 @@ app.get('/melanger/:pairSlug', async (req, res) => {
 });
 
 app.get('/actifs', async (req, res) => {
-  const [actives, aff] = await Promise.all([getActives(), getAffiliateConfig()]);
+  const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
+  if (isHumanRequest(req)) recordPageView('/actifs');
   const html = renderLayout({
     title: 'Les 24 actifs skincare expliqués (dont PDRN, Ectoïne, Rétinal)',
     description: 'Guide apothicaire des 24 actifs skincare essentiels et tendances 2026–2027 : dosages, moment d’application et compatibilités.',
@@ -204,13 +267,14 @@ app.get('/actifs', async (req, res) => {
     baseUrl: getBaseUrl(req),
     activeNav: 'actifs',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     body: renderActifsIndexPage({ actives }),
   });
   res.status(200).send(html);
 });
 
 app.get('/actifs/:slug', async (req, res) => {
-  const [actives, dupes, aff] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
   const active = actives.find((a) => a.slug === req.params.slug);
   if (!active) {
     return res.status(404).send(
@@ -221,25 +285,30 @@ app.get('/actifs/:slug', async (req, res) => {
         baseUrl: getBaseUrl(req),
         activeNav: 'actifs',
         disclosureNote: aff.disclosureNote,
+        googleSiteVerification: seo.googleSiteVerification,
         body: '<section class="surface"><h1>Actif introuvable</h1><a href="/actifs" class="btn-primary">Voir tous les actifs</a></section>',
       })
     );
   }
+  const canonicalPath = `/actifs/${active.slug}`;
+  if (isHumanRequest(req)) recordPageView(canonicalPath);
   const relatedDupes = dupes.filter((d) => d.activeSlug === active.slug);
   const html = renderLayout({
     title: `${active.name} : bienfaits, dosage et compatibilités`,
     description: `${active.shortBenefit} Découvrez avec quels actifs mélanger ${active.name} et lesquels éviter.`,
-    canonicalPath: `/actifs/${active.slug}`,
+    canonicalPath,
     baseUrl: getBaseUrl(req),
     activeNav: 'actifs',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     body: renderActifDetailPage({ active, actives, relatedDupes }),
   });
   return res.status(200).send(html);
 });
 
 app.get('/dupes', async (req, res) => {
-  const [actives, dupes, aff] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
+  if (isHumanRequest(req)) recordPageView('/dupes');
   const html = renderLayout({
     title: 'Dupes d’actifs skincare : même molécule, prix réduit',
     description: 'Comparateur indépendant de dupes skincare en France : prix au 10 ml, économie réelle et votes de la communauté.',
@@ -247,6 +316,7 @@ app.get('/dupes', async (req, res) => {
     baseUrl: getBaseUrl(req),
     activeNav: 'dupes',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     pageData: { page: 'dupes' },
     body: renderDupesIndexPage({ dupes, actives }),
   });
@@ -254,7 +324,7 @@ app.get('/dupes', async (req, res) => {
 });
 
 app.get('/dupes/:slug', async (req, res) => {
-  const [actives, dupes, aff] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
   const dupe = dupes.find((d) => d.slug === req.params.slug);
   if (!dupe) {
     return res.status(404).send(
@@ -265,19 +335,23 @@ app.get('/dupes/:slug', async (req, res) => {
         baseUrl: getBaseUrl(req),
         activeNav: 'dupes',
         disclosureNote: aff.disclosureNote,
+        googleSiteVerification: seo.googleSiteVerification,
         body: '<section class="surface"><h1>Comparatif introuvable</h1><a href="/dupes" class="btn-primary">Voir tous les dupes</a></section>',
       })
     );
   }
+  const canonicalPath = `/dupes/${dupe.slug}`;
+  if (isHumanRequest(req)) recordPageView(canonicalPath);
   const active = actives.find((a) => a.slug === dupe.activeSlug);
   const otherDupes = dupes.filter((d) => d.slug !== dupe.slug);
   const html = renderLayout({
     title: `Dupe ${dupe.originalBrand} ${dupe.originalName} : ${dupe.dupeBrand} ${dupe.dupeName}`,
     description: dupe.summary,
-    canonicalPath: `/dupes/${dupe.slug}`,
+    canonicalPath,
     baseUrl: getBaseUrl(req),
     activeNav: 'dupes',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     pageData: { page: 'dupes' },
     body: renderDupeDetailPage({ dupe, active, otherDupes, actives }),
   });
@@ -285,7 +359,8 @@ app.get('/dupes/:slug', async (req, res) => {
 });
 
 app.get('/routines', async (req, res) => {
-  const [actives, aff] = await Promise.all([getActives(), getAffiliateConfig()]);
+  const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
+  if (isHumanRequest(req)) recordPageView('/routines');
   const html = renderLayout({
     title: 'Routines skincare petit budget',
     description: 'Quatre routines prêtes à l’emploi (imperfections, taches, barrière cutanée, K-Beauty 2027) avec des actifs compatibles.',
@@ -293,13 +368,14 @@ app.get('/routines', async (req, res) => {
     baseUrl: getBaseUrl(req),
     activeNav: 'routines',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     body: renderRoutinesIndexPage({ routines: ROUTINE_GUIDES, actives }),
   });
   res.status(200).send(html);
 });
 
 app.get('/routines/:slug', async (req, res) => {
-  const [actives, aff] = await Promise.all([getActives(), getAffiliateConfig()]);
+  const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
   const routine = ROUTINE_GUIDES.find((r) => r.slug === req.params.slug);
   if (!routine) {
     return res.status(404).send(
@@ -310,24 +386,28 @@ app.get('/routines/:slug', async (req, res) => {
         baseUrl: getBaseUrl(req),
         activeNav: 'routines',
         disclosureNote: aff.disclosureNote,
+        googleSiteVerification: seo.googleSiteVerification,
         body: '<section class="surface"><h1>Routine introuvable</h1><a href="/routines" class="btn-primary">Voir toutes les routines</a></section>',
       })
     );
   }
+  const canonicalPath = `/routines/${routine.slug}`;
+  if (isHumanRequest(req)) recordPageView(canonicalPath);
   const html = renderLayout({
     title: `${routine.title} (${routine.budget})`,
     description: routine.subtitle,
-    canonicalPath: `/routines/${routine.slug}`,
+    canonicalPath,
     baseUrl: getBaseUrl(req),
     activeNav: 'routines',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     body: renderRoutineDetailPage({ routine, actives }),
   });
   return res.status(200).send(html);
 });
 
 app.get('/trousse', async (req, res) => {
-  const [actives, aff] = await Promise.all([getActives(), getAffiliateConfig()]);
+  const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
   const html = renderLayout({
     title: 'Ma Trousse Skincare',
     description: 'Enregistrez vos routines skincare personnelles et vérifiez instantanément chaque nouvel actif.',
@@ -335,6 +415,7 @@ app.get('/trousse', async (req, res) => {
     baseUrl: getBaseUrl(req),
     activeNav: 'trousse',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     pageData: { page: 'trousse', actives },
     body: renderTroussePage(),
   });
@@ -342,7 +423,7 @@ app.get('/trousse', async (req, res) => {
 });
 
 app.get('/admin', async (req, res) => {
-  const [actives, dupes, aff] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
   const html = renderLayout({
     title: 'Espace éditeur',
     description: 'Administration Formule Claire.',
@@ -350,6 +431,7 @@ app.get('/admin', async (req, res) => {
     baseUrl: getBaseUrl(req),
     activeNav: '',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     pageData: { page: 'admin' },
     body: renderAdminPage({ actives, dupes }),
   });
@@ -357,7 +439,7 @@ app.get('/admin', async (req, res) => {
 });
 
 app.get('/mentions-legales', async (req, res) => {
-  const aff = await getAffiliateConfig();
+  const [aff, seo] = await Promise.all([getAffiliateConfig(), getSiteSeoConfig()]);
   const html = renderLayout({
     title: 'Mentions légales et transparence',
     description: 'Avertissement cosmétique, politique d’affiliation et respect des données personnelles.',
@@ -365,6 +447,7 @@ app.get('/mentions-legales', async (req, res) => {
     baseUrl: getBaseUrl(req),
     activeNav: '',
     disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
     body: renderLegalPage({ disclosureNote: aff.disclosureNote }),
   });
   res.status(200).send(html);
@@ -393,6 +476,15 @@ app.get('/go/:dupeId/:merchant', async (req, res) => {
 
 // --- API PUBLIQUE & AUTHENTIFIÉE ---
 
+app.post('/api/telemetry/search', (req, res) => {
+  if (!allowTelemetry(req.ip)) {
+    return res.status(429).json({ ok: false });
+  }
+  const { term, source, matched } = req.body || {};
+  recordSearchQuery({ term, source, matched }).catch(() => {});
+  return res.json({ ok: true });
+});
+
 app.post('/api/dupes/:dupeId/vote', requireAuth, async (req, res) => {
   const verdict = req.body?.verdict;
   if (verdict !== 'agree' && verdict !== 'disagree') {
@@ -409,8 +501,24 @@ app.post('/api/dupes/:dupeId/vote', requireAuth, async (req, res) => {
 // --- API ADMIN PROTÉGÉE ---
 
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
-  const [actives, dupes, affiliate] = await Promise.all([getActives(), getDupes(), getAffiliateConfig()]);
-  return res.json({ actives, dupes, affiliate });
+  const [actives, dupes, affiliate, seo, searchStats, topPages] = await Promise.all([
+    getActives(),
+    getDupes(),
+    getAffiliateConfig(),
+    getSiteSeoConfig(),
+    getSearchStats(),
+    getTopPages(),
+  ]);
+  return res.json({ actives, dupes, affiliate, seo, searchStats, topPages });
+});
+
+app.put('/api/admin/seo', requireAdmin, async (req, res) => {
+  try {
+    const saved = await updateSiteSeoConfig(req.body?.googleSiteVerification || '');
+    return res.json({ ok: true, seo: saved });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: err.message });
+  }
 });
 
 app.put('/api/admin/affiliate', requireAdmin, async (req, res) => {
@@ -484,7 +592,7 @@ app.get('/sitemap.xml', async (req, res) => {
 
 // Fallback 404
 app.use(async (req, res) => {
-  const aff = await getAffiliateConfig();
+  const [aff, seo] = await Promise.all([getAffiliateConfig(), getSiteSeoConfig()]);
   res.status(404).send(
     renderLayout({
       title: 'Page introuvable',
@@ -492,6 +600,7 @@ app.use(async (req, res) => {
       canonicalPath: req.path,
       baseUrl: getBaseUrl(req),
       disclosureNote: aff.disclosureNote,
+      googleSiteVerification: seo.googleSiteVerification,
       body: '<section class="surface"><h1>Page introuvable</h1><p>La page demandée a été déplacée ou n’existe pas.</p><a href="/" class="btn-primary">Retour à l’accueil</a></section>',
     })
   );
