@@ -816,17 +816,17 @@ function drawBrandHeader(ctx, w, topY, kickerText) {
 
 function drawFooterSignature(ctx, w, h, caption) {
   const cx = w / 2;
-  const pillW = 560;
-  const pillH = 74;
-  const py = h - (h > 1700 ? 156 : 122);
-  drawGlassPanel(ctx, cx - pillW / 2, py, pillW, pillH, 37, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.20)');
+  const pillW = 600;
+  const pillH = 86;
+  const py = h - (h > 1700 ? 164 : 130);
+  drawGlassPanel(ctx, cx - pillW / 2, py, pillW, pillH, 43, 'rgba(253, 251, 247, 0.94)', 'rgba(47, 74, 60, 0.22)');
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#565D58';
-  ctx.font = `500 16px ${FONT_SANS}`;
-  ctx.fillText(caption, cx, py + 28);
+  ctx.fillStyle = '#4A514C';
+  ctx.font = `500 20px ${FONT_SANS}`;
+  ctx.fillText(caption, cx, py + 32);
   ctx.fillStyle = '#22362C';
-  ctx.font = `600 26px ${FONT_SERIF}`;
-  ctx.fillText('formuleclaire.cloud.run', cx, py + 58);
+  ctx.font = `600 30px ${FONT_SERIF}`;
+  ctx.fillText('formuleclaire.cloud.run', cx, py + 66);
 }
 
 async function drawShareCard() {
@@ -869,12 +869,13 @@ async function drawShareCard() {
   // 1. Fond photo full-bleed OU dégradé apothicaire pur
   if (bgImg) {
     drawCoverImage(ctx, bgImg, w, h);
-    // Voile lumineux doux au centre pour une lisibilité parfaite
+    // Voile lumineux doux pour une lisibilité parfaite du titre et de la carte
     const veil = ctx.createLinearGradient(0, 0, 0, h);
-    veil.addColorStop(0, 'rgba(247, 244, 238, 0.30)');
-    veil.addColorStop(0.24, 'rgba(247, 244, 238, 0.22)');
-    veil.addColorStop(0.55, 'rgba(247, 244, 238, 0.20)');
-    veil.addColorStop(0.82, 'rgba(247, 244, 238, 0.28)');
+    veil.addColorStop(0, 'rgba(247, 244, 238, 0.28)');
+    veil.addColorStop(0.18, 'rgba(247, 244, 238, 0.44)');
+    veil.addColorStop(0.32, 'rgba(247, 244, 238, 0.26)');
+    veil.addColorStop(0.60, 'rgba(247, 244, 238, 0.20)');
+    veil.addColorStop(0.84, 'rgba(247, 244, 238, 0.28)');
     veil.addColorStop(1, 'rgba(247, 244, 238, 0.40)');
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, w, h);
@@ -891,7 +892,7 @@ async function drawShareCard() {
   }
 
   // Cadre hairline discret
-  ctx.strokeStyle = bgImg ? 'rgba(255, 255, 255, 0.58)' : 'rgba(47, 74, 60, 0.20)';
+  ctx.strokeStyle = bgImg ? 'rgba(255, 255, 255, 0.62)' : 'rgba(47, 74, 60, 0.20)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(30, 30, w - 60, h - 60, 24);
@@ -916,36 +917,47 @@ async function drawShareCard() {
     ctx.font = `500 ${isStory ? 66 : 62}px ${FONT_SERIF}`;
     let y = wrapCanvasText(ctx, `Dupe ${d.originalBrand}`, w / 2, headerTop + 150, w - 150, 72, 2);
 
-    ctx.fillStyle = '#404843';
-    ctx.font = `500 24px ${FONT_SANS}`;
-    ctx.fillText(`${d.category} · ${d.activeName || ''}`, w / 2, y + 2);
-    y += 42;
+    ctx.fillStyle = '#38403B';
+    ctx.font = `600 24px ${FONT_SANS}`;
+    ctx.fillText(`${d.category} · ${d.activeName || ''}`, w / 2, y + 4);
+    y += 44;
 
     // Pill économie & similitude
     const heroPill = `-${savingsPct}% au 10 ml  ·  ${d.similarityScore}% similitude`;
-    ctx.font = `700 23px ${FONT_SANS}`;
-    const hpW = Math.min(w - 160, ctx.measureText(heroPill).width + 64);
+    ctx.font = `700 24px ${FONT_SANS}`;
+    const hpW = Math.min(w - 160, ctx.measureText(heroPill).width + 68);
     ctx.fillStyle = '#2F4A3C';
     ctx.beginPath();
-    ctx.roundRect((w - hpW) / 2, y, hpW, 54, 27);
+    ctx.roundRect((w - hpW) / 2, y, hpW, 56, 28);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(heroPill, w / 2, y + 35);
+    ctx.fillText(heroPill, w / 2, y + 36);
     y += isStory ? 110 : 88;
 
     // Panneau frosted-glass central
     const px = 78;
     const pw = w - 156;
     const tierH = isStory ? 268 : 236;
-    const panelH = tierH * 2 + 56;
-    drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.18)');
+    const gapH = 68;
+    const panelH = tierH * 2 + gapH;
+    drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.92)', 'rgba(47, 74, 60, 0.18)');
+
+    // Niveau 2 wash vert sauge doux (dessiné AVANT le connecteur pour un z-order parfait)
+    const divY = y + tierH;
+    const dupeY = divY + gapH;
+    ctx.save();
+    ctx.fillStyle = 'rgba(47, 74, 60, 0.08)';
+    ctx.beginPath();
+    ctx.roundRect(px + 12, dupeY - 12, pw - 24, tierH, [18, 18, 26, 26]);
+    ctx.fill();
+    ctx.restore();
 
     // Niveau 1 : L'original
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#757C77';
-    ctx.font = `700 17px ${FONT_SANS}`;
+    ctx.fillStyle = '#6A716C';
+    ctx.font = `700 19px ${FONT_SANS}`;
     ctx.fillText("L'ORIGINAL", px + 40, y + 48);
-    ctx.fillStyle = '#565D58';
+    ctx.fillStyle = '#4A514C';
     ctx.font = `600 22px ${FONT_SANS}`;
     ctx.fillText(String(d.originalBrand || '').toUpperCase(), px + 40, y + 84);
     ctx.fillStyle = '#2D322F';
@@ -953,83 +965,74 @@ async function drawShareCard() {
     wrapCanvasText(ctx, d.originalName, px + 40, y + 128, pw - 270, 38, 2);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#757C77';
+    ctx.fillStyle = '#6A716C';
     ctx.font = `500 36px ${FONT_MONO}`;
     drawStrikethroughText(ctx, formatEurClient(d.originalPrice), px + pw - 40, y + 114, '#94322B', 2.5);
-    ctx.fillStyle = '#757C77';
-    ctx.font = `400 19px ${FONT_MONO}`;
-    ctx.fillText(`${formatEurClient(orig10)}/10ml`, px + pw - 40, y + 150);
-    ctx.fillText(`${d.originalVolumeMl} ml`, px + pw - 40, y + 178);
+    ctx.fillStyle = '#5D645F';
+    ctx.font = `500 22px ${FONT_MONO}`;
+    ctx.fillText(`${formatEurClient(orig10)}/10ml`, px + pw - 40, y + 152);
+    ctx.fillText(`${d.originalVolumeMl} ml`, px + pw - 40, y + 182);
 
-    // Séparateur & connecteur central
-    const divY = y + tierH;
-    ctx.strokeStyle = 'rgba(47, 74, 60, 0.14)';
+    // Séparateur & connecteur central (dessiné PAR-DESSUS)
+    ctx.strokeStyle = 'rgba(47, 74, 60, 0.16)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(px + 34, divY + 28);
-    ctx.lineTo(px + pw - 34, divY + 28);
+    ctx.moveTo(px + 34, divY + gapH / 2 - 6);
+    ctx.lineTo(px + pw - 34, divY + gapH / 2 - 6);
     ctx.stroke();
 
     const connLabel = '↓  ALTERNATIVE ACCESSIBLE';
-    ctx.font = `700 17px ${FONT_SANS}`;
-    const connW = ctx.measureText(connLabel).width + 48;
-    ctx.fillStyle = '#E3EAE5';
+    ctx.font = `700 19px ${FONT_SANS}`;
+    const connW = ctx.measureText(connLabel).width + 52;
+    ctx.fillStyle = '#2F4A3C';
     ctx.beginPath();
-    ctx.roundRect((w - connW) / 2, divY + 8, connW, 40, 20);
+    ctx.roundRect((w - connW) / 2, divY + gapH / 2 - 28, connW, 44, 22);
     ctx.fill();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#22362C';
-    ctx.fillText(connLabel, w / 2, divY + 34);
+    ctx.fillStyle = '#FDFBF7';
+    ctx.fillText(connLabel, w / 2, divY + gapH / 2 + 1);
 
-    // Niveau 2 : Le dupe vérifié (wash vert sauge doux)
-    const dupeY = divY + 56;
-    ctx.save();
-    ctx.fillStyle = 'rgba(47, 74, 60, 0.08)';
-    ctx.beginPath();
-    ctx.roundRect(px + 12, dupeY, pw - 24, tierH - 12, [16, 16, 26, 26]);
-    ctx.fill();
-    ctx.restore();
-
+    // Niveau 2 : Texte du dupe vérifié
     ctx.textAlign = 'left';
     ctx.fillStyle = '#2F4A3C';
-    ctx.font = `700 17px ${FONT_SANS}`;
-    ctx.fillText('LE DUPE VÉRIFIÉ', px + 40, dupeY + 46);
+    ctx.font = `700 19px ${FONT_SANS}`;
+    ctx.fillText('LE DUPE VÉRIFIÉ', px + 40, dupeY + 38);
     ctx.fillStyle = '#22362C';
     ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText(String(d.dupeBrand || '').toUpperCase(), px + 40, dupeY + 82);
+    ctx.fillText(String(d.dupeBrand || '').toUpperCase(), px + 40, dupeY + 74);
     ctx.fillStyle = '#1C1F1D';
     ctx.font = `700 30px ${FONT_SANS}`;
-    wrapCanvasText(ctx, d.dupeName, px + 40, dupeY + 126, pw - 270, 38, 2);
+    wrapCanvasText(ctx, d.dupeName, px + 40, dupeY + 118, pw - 270, 38, 2);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#22362C';
     ctx.font = `600 46px ${FONT_SERIF}`;
-    ctx.fillText(formatEurClient(d.dupePrice), px + pw - 40, dupeY + 114);
+    ctx.fillText(formatEurClient(d.dupePrice), px + pw - 40, dupeY + 108);
     ctx.fillStyle = '#2F4A3C';
-    ctx.font = `500 19px ${FONT_MONO}`;
-    ctx.fillText(`${formatEurClient(dupe10)}/10ml`, px + pw - 40, dupeY + 152);
-    ctx.fillText(`${d.dupeVolumeMl} ml`, px + pw - 40, dupeY + 180);
+    ctx.font = `500 22px ${FONT_MONO}`;
+    ctx.fillText(`${formatEurClient(dupe10)}/10ml`, px + pw - 40, dupeY + 148);
+    ctx.fillText(`${d.dupeVolumeMl} ml`, px + pw - 40, dupeY + 178);
 
-    y += panelH + (isStory ? 44 : 30);
+    y += panelH + (isStory ? 44 : 28);
 
     // Strip citation/résumé éditorial + pill communauté
     const rawSummary = String(d.summary || '').trim();
-    const shortSummary = rawSummary.length > 145 ? `${rawSummary.slice(0, 142).trim()}…` : rawSummary;
+    const shortSummary = rawSummary.length > 140 ? `${rawSummary.slice(0, 137).trim()}…` : rawSummary;
     if (shortSummary) {
-      drawGlassPanel(ctx, px + 20, y, pw - 40, isStory ? 176 : 152, 24, 'rgba(253, 251, 247, 0.84)', 'rgba(47, 74, 60, 0.12)');
+      drawGlassPanel(ctx, px + 20, y, pw - 40, isStory ? 180 : 156, 24, 'rgba(253, 251, 247, 0.88)', 'rgba(47, 74, 60, 0.14)');
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#3B423D';
-      ctx.font = `400 23px ${FONT_SANS}`;
-      const endY = wrapCanvasText(ctx, `« ${shortSummary} »`, w / 2, y + 48, pw - 110, 31, 2);
+      ctx.fillStyle = '#333A35';
+      ctx.font = `400 24px ${FONT_SANS}`;
+      const endY = wrapCanvasText(ctx, `« ${shortSummary} »`, w / 2, y + 48, pw - 110, 32, 2);
       const commText = `✓ ${agreePct}% d’accord · ${totalVotes} avis`;
-      ctx.font = `700 19px ${FONT_SANS}`;
-      const cw = ctx.measureText(commText).width + 44;
+      ctx.font = `700 20px ${FONT_SANS}`;
+      const cw = ctx.measureText(commText).width + 48;
       ctx.fillStyle = '#E3EAE5';
       ctx.beginPath();
-      ctx.roundRect((w - cw) / 2, Math.max(endY + 2, y + 96), cw, 38, 19);
+      ctx.roundRect((w - cw) / 2, Math.max(endY + 4, y + 98), cw, 40, 20);
       ctx.fill();
       ctx.fillStyle = '#22362C';
-      ctx.fillText(commText, w / 2, Math.max(endY + 27, y + 121));
+      ctx.fillText(commText, w / 2, Math.max(endY + 31, y + 125));
     }
 
     drawFooterSignature(ctx, w, h, 'Comparez gratuitement les dupes sur');
@@ -1113,35 +1116,35 @@ async function drawShareCard() {
   const pw = w - 156;
   const hasScore = Number.isFinite(scoreNum);
   const blockH = isStory ? 286 : 244;
-  const panelH = (hasScore ? 118 : 0) + blockH * 2 + 78;
-  drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.18)');
+  const panelH = (hasScore ? 124 : 0) + blockH * 2 + 78;
+  drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.92)', 'rgba(47, 74, 60, 0.18)');
 
-  let innerY = y + 30;
+  let innerY = y + 32;
   if (hasScore) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#22362C';
-    ctx.font = `700 17px ${FONT_SANS}`;
-    ctx.fillText('SCORE BARRIÈRE CUTANÉE', px + 40, innerY + 22);
+    ctx.font = `700 20px ${FONT_SANS}`;
+    ctx.fillText('SCORE BARRIÈRE CUTANÉE', px + 40, innerY + 24);
     ctx.textAlign = 'right';
-    ctx.font = `600 32px ${FONT_MONO}`;
-    ctx.fillText(`${scoreNum}/100`, px + pw - 40, innerY + 26);
+    ctx.font = `600 34px ${FONT_MONO}`;
+    ctx.fillText(`${scoreNum}/100`, px + pw - 40, innerY + 28);
 
     const barX = px + 40;
     const barW = pw - 80;
     ctx.fillStyle = 'rgba(47, 74, 60, 0.12)';
     ctx.beginPath();
-    ctx.roundRect(barX, innerY + 42, barW, 14, 7);
+    ctx.roundRect(barX, innerY + 44, barW, 14, 7);
     ctx.fill();
     ctx.fillStyle = scoreNum < 50 ? '#94322B' : scoreNum < 72 ? '#9E581E' : '#2F4A3C';
     ctx.beginPath();
-    ctx.roundRect(barX, innerY + 42, Math.max(20, (barW * Math.min(100, Math.max(0, scoreNum))) / 100), 14, 7);
+    ctx.roundRect(barX, innerY + 44, Math.max(20, (barW * Math.min(100, Math.max(0, scoreNum))) / 100), 14, 7);
     ctx.fill();
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#565D58';
-    ctx.font = `500 19px ${FONT_SANS}`;
-    ctx.fillText(scoreLabel, barX, innerY + 84);
-    innerY += 118;
+    ctx.fillStyle = '#4A514C';
+    ctx.font = `500 21px ${FONT_SANS}`;
+    ctx.fillText(scoreLabel, barX, innerY + 88);
+    innerY += 124;
   }
 
   const drawRoutineBlock = (blockY, label, tint, accent, steps, fallback) => {
