@@ -1,0 +1,869 @@
+import { escapeHtml } from './layout.js';
+import {
+  VIRAL_PRODUCTS,
+  STATUS_META,
+  getPairCompatibility,
+  makePairSlug,
+  evaluateRoutine,
+} from '../data/compatibilityEngine.js';
+
+function formatEur(val) {
+  return `${Number(val || 0).toFixed(2).replace('.', ',')} €`;
+}
+
+function pricePer10ml(price, vol) {
+  const v = Number(vol) || 30;
+  return (Number(price) / v) * 10;
+}
+
+function computeDupeMetrics(dupe) {
+  const orig10 = pricePer10ml(dupe.originalPrice, dupe.originalVolumeMl);
+  const dupe10 = pricePer10ml(dupe.dupePrice, dupe.dupeVolumeMl);
+  const savingsEur = Math.max(0, dupe.originalPrice - dupe.dupePrice);
+  const savingsPct = orig10 > 0 ? Math.max(0, Math.round(((orig10 - dupe10) / orig10) * 100)) : 0;
+  const totalVotes = (dupe.agreeCount || 0) + (dupe.disagreeCount || 0);
+  const agreePct = totalVotes > 0 ? Math.round(((dupe.agreeCount || 0) / totalVotes) * 100) : 100;
+  return { orig10, dupe10, savingsEur, savingsPct, totalVotes, agreePct };
+}
+
+export function renderDupeCard(dupe, activeMap, { showDetailLink = true } = {}) {
+  const m = computeDupeMetrics(dupe);
+  const act = activeMap.get(dupe.activeSlug);
+  const actName = act ? act.name : dupe.activeSlug;
+
+  return `<article class="dupe-card" data-dupe-slug="${escapeHtml(dupe.slug)}" data-category="${escapeHtml(dupe.category)}" data-active="${escapeHtml(dupe.activeSlug)}">
+    <div class="dupe-top">
+      <span class="card-kicker">${escapeHtml(dupe.category)} · ${escapeHtml(actName)}</span>
+      <span class="saving-badge">-${m.savingsPct}% au 10 ml</span>
+    </div>
+    <div class="dupe-versus">
+      <div class="dupe-side">
+        <div class="dupe-brand">${escapeHtml(dupe.originalBrand)}</div>
+        <div class="dupe-prod">${escapeHtml(dupe.originalName)}</div>
+        <div class="dupe-price is-original">${formatEur(dupe.originalPrice)}</div>
+        <div class="dupe-unit">${formatEur(m.orig10)} / 10 ml · ${dupe.originalVolumeMl} ml</div>
+      </div>
+      <div class="dupe-arrow" aria-hidden="true">→</div>
+      <div class="dupe-side">
+        <div class="dupe-brand">${escapeHtml(dupe.dupeBrand)}</div>
+        <div class="dupe-prod">${escapeHtml(dupe.dupeName)}</div>
+        <div class="dupe-price is-dupe">${formatEur(dupe.dupePrice)}</div>
+        <div class="dupe-unit">${formatEur(m.dupe10)} / 10 ml · ${dupe.dupeVolumeMl} ml</div>
+      </div>
+    </div>
+    <p class="pair-result-body">${escapeHtml(dupe.summary)}</p>
+    <div class="btn-row">
+      ${dupe.amazonUrl ? `<a href="/go/${escapeHtml(dupe.slug)}/amazon" rel="sponsored nofollow noopener" target="_blank" class="btn-primary">Voir sur Amazon</a>` : ''}
+      ${dupe.sephoraUrl ? `<a href="/go/${escapeHtml(dupe.slug)}/sephora" rel="sponsored nofollow noopener" target="_blank" class="btn-secondary">Sephora</a>` : ''}
+      ${dupe.nocibeUrl ? `<a href="/go/${escapeHtml(dupe.slug)}/nocibe" rel="sponsored nofollow noopener" target="_blank" class="btn-secondary">Nocibé</a>` : ''}
+      ${showDetailLink ? `<a href="/dupes/${escapeHtml(dupe.slug)}" class="btn-ghost">Analyse complète</a>` : ''}
+    </div>
+    <div class="dupe-vote-row">
+      <span class="card-kicker mono" data-vote-summary="${escapeHtml(dupe.slug)}">
+        Similitude ${dupe.similarityScore}% · ${m.agreePct}% d’accord (${m.totalVotes} avis)
+      </span>
+      <div class="vote-btns">
+        <button type="button" class="vote-btn" data-vote-btn data-slug="${escapeHtml(dupe.slug)}" data-verdict="agree" aria-pressed="false">Vrai dupe (${dupe.agreeCount})</button>
+        <button type="button" class="vote-btn" data-vote-btn data-slug="${escapeHtml(dupe.slug)}" data-verdict="disagree" aria-pressed="false">Bof (${dupe.disagreeCount})</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+export function renderHomePage({ actives, dupes, routines, preselected = [] }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const families = ['Tous', 'Tendances 2027', ...new Set(actives.map((a) => a.family))];
+  const initialSlugs = preselected.length ? preselected : ['niacinamide', 'retinol', 'ceramides'];
+  const initialEval = evaluateRoutine(initialSlugs, activeMap);
+
+  const popularPairs = [
+    ['retinol', 'vitamine-c'],
+    ['retinol', 'niacinamide'],
+    ['niacinamide', 'acide-glycolique'],
+    ['retinol', 'acide-salicylique'],
+    ['vitamine-c', 'peptides-de-cuivre'],
+    ['pdrn', 'peptides'],
+    ['acide-tranexamique', 'niacinamide'],
+    ['retinal', 'ectoine'],
+  ].filter(([a, b]) => activeMap.has(a) && activeMap.has(b));
+
+  const featuredDupes = dupes.slice(0, 4);
+
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Vérificateur skincare indépendant</p>
+    <h1>Mélangez vos actifs sans fragiliser votre peau.</h1>
+    <p class="lead">Vérifiez en un geste si vos sérums sont compatibles, mesurez votre indice barrière cutanée, organisez votre routine matin &amp; soir et comparez les meilleurs dupes d’actifs.</p>
+    <div class="hero-meta-row">
+      <span class="meta-tag">${actives.length} actifs (dont PDRN, Ectoïne, Rétinal)</span>
+      <span class="meta-tag">${VIRAL_PRODUCTS.length} produits viraux reconnus</span>
+      <span class="meta-tag">${dupes.length} dupes vérifiés</span>
+    </div>
+  </section>
+
+  <section class="checker-grid" id="checker-app" aria-label="Vérificateur de routine skincare">
+    <div class="surface">
+      <h2>Composez votre routine</h2>
+      <p class="pair-result-body">Recherchez un flacon tendance (The Ordinary, Aroma-Zone, Anua, Medicube…) ou sélectionnez directement vos actifs.</p>
+
+      <search>
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <label for="checker-search-input" class="visually-hidden">Rechercher un actif ou un produit skincare</label>
+          <input type="search" id="checker-search-input" class="search-input" placeholder="Ex : Anua, Aroma-Zone, rétinol, PDRN…" autocomplete="off">
+        </div>
+      </search>
+      <ul id="product-suggestions" class="product-suggestions" hidden aria-label="Suggestions de produits et d’actifs"></ul>
+
+      <div id="selected-tray" class="selected-tray" aria-live="polite">
+        ${initialEval.selectedActives
+          .map(
+            (a) =>
+              `<button type="button" class="selected-pill" data-remove-active="${escapeHtml(a.slug)}" aria-label="Retirer ${escapeHtml(a.name)}">${escapeHtml(a.name)} <span aria-hidden="true">×</span></button>`
+          )
+          .join('')}
+      </div>
+
+      <div class="family-tabs" role="group" aria-label="Filtrer par famille d’actifs">
+        ${families
+          .map(
+            (f, i) =>
+              `<button type="button" class="chip${i === 0 ? ' is-active' : ''}" data-family-filter="${escapeHtml(f)}">${escapeHtml(f)}</button>`
+          )
+          .join('')}
+      </div>
+
+      <div id="active-picker-grid" class="active-picker-grid">
+        ${actives
+          .map((a) => {
+            const selected = initialSlugs.includes(a.slug);
+            return `<button type="button" class="active-chip" data-toggle-active="${escapeHtml(a.slug)}" data-family="${escapeHtml(a.family)}" data-trend="${a.isTrend2027 ? '1' : '0'}" aria-pressed="${selected ? 'true' : 'false'}">
+              <span>${escapeHtml(a.name)}</span>
+              ${a.isTrend2027 ? '<span class="trend-dot">2027</span>' : ''}
+            </button>`;
+          })
+          .join('')}
+      </div>
+
+      <div class="quick-combos">
+        <span class="quick-label">Tests rapides :</span>
+        <button type="button" class="chip" data-preset="retinol,acide-glycolique,ceramides">Rétinol + Glycolique</button>
+        <button type="button" class="chip" data-preset="vitamine-c,niacinamide,spf">Duo éclat matin</button>
+        <button type="button" class="chip" data-preset="pdrn,peptides,ectoine,ceramides">K-Beauty 2027</button>
+        <button type="button" class="chip" data-preset="clear">Tout effacer</button>
+      </div>
+    </div>
+
+    <div class="checker-results-col">
+      <div class="surface" id="checker-results" aria-live="polite">
+        <div class="dupe-top">
+          <h2 style="margin:0">Verdict</h2>
+          <span class="status-badge ${initialEval.overallMeta.badgeClass}" id="overall-badge">${initialEval.overallMeta.icon} ${escapeHtml(initialEval.overallMeta.label)}</span>
+        </div>
+
+        <div class="barrier-card">
+          <div class="barrier-meter">
+            <strong id="barrier-label">${escapeHtml(initialEval.barrierLabel)}</strong>
+            <div class="barrier-bar-track">
+              <div id="barrier-fill" class="barrier-bar-fill${initialEval.barrierTone === 'warn' ? ' is-warn' : initialEval.barrierTone === 'danger' ? ' is-danger' : ''}" style="--score-pct:${initialEval.barrierScore}%"></div>
+            </div>
+          </div>
+          <div class="barrier-num" id="barrier-score">${initialEval.barrierScore}/100</div>
+        </div>
+
+        <ul id="routine-alerts" class="alert-list"${initialEval.alerts.length ? '' : ' hidden'}>
+          ${initialEval.alerts.map((al) => `<li>⚠ ${escapeHtml(al)}</li>`).join('')}
+        </ul>
+
+        <div class="schedule-grid" id="routine-schedule">
+          <div class="schedule-col">
+            <h3>☀ Matin</h3>
+            <ol id="morning-steps">
+              ${initialEval.morning.length ? initialEval.morning.map((a) => `<li>${escapeHtml(a.name)}</li>`).join('') : '<li>Nettoyant doux &amp; crème</li>'}
+            </ol>
+          </div>
+          <div class="schedule-col">
+            <h3>☾ Soir</h3>
+            <ol id="evening-steps">
+              ${initialEval.evening.length ? initialEval.evening.map((a) => `<li>${escapeHtml(a.name)}</li>`).join('') : '<li>Nettoyant doux &amp; crème</li>'}
+            </ol>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="save-routine-btn" class="btn-primary">Sauvegarder dans Ma Trousse</button>
+          <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
+        </div>
+
+        <ul id="pair-results" class="pair-result-list">
+          ${initialEval.pairs
+            .map(
+              (p) => `<li class="pair-result-card">
+                <div class="pair-result-head">
+                  <a href="/melanger/${escapeHtml(p.pairSlug)}" class="pair-result-title">${escapeHtml(p.aName)} + ${escapeHtml(p.bName)}</a>
+                  <span class="status-badge ${p.meta.badgeClass}">${p.meta.icon} ${escapeHtml(p.meta.shortLabel)}</span>
+                </div>
+                <p class="pair-result-body">${escapeHtml(p.headline)}</p>
+              </li>`
+            )
+            .join('')}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Associations les plus recherchées</p>
+        <h2>Peut-on les mélanger ?</h2>
+      </div>
+      <a href="/actifs" class="section-link">Explorer les ${actives.length} actifs →</a>
+    </div>
+    <ul class="compat-matrix-list">
+      ${popularPairs
+        .map(([slugA, slugB]) => {
+          const a = activeMap.get(slugA);
+          const b = activeMap.get(slugB);
+          const res = getPairCompatibility(a, b);
+          return `<li>
+            <a href="/melanger/${escapeHtml(makePairSlug(slugA, slugB))}">
+              <span>${escapeHtml(a.name)} &amp; ${escapeHtml(b.name)}</span>
+              <span class="status-badge ${res.meta.badgeClass}">${res.meta.icon} ${escapeHtml(res.meta.shortLabel)}</span>
+            </a>
+          </li>`;
+        })
+        .join('')}
+    </ul>
+  </section>
+
+  <section class="section-block">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Même actif, prix apaisé</p>
+        <h2>Dupes d’actifs plébiscités</h2>
+      </div>
+      <a href="/dupes" class="section-link">Voir les ${dupes.length} comparatifs →</a>
+    </div>
+    <div class="cards-grid">
+      ${featuredDupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Routines prêtes à l’emploi</p>
+        <h2>Commencer simple &amp; petit budget</h2>
+      </div>
+      <a href="/routines" class="section-link">Tous les guides →</a>
+    </div>
+    <div class="cards-grid">
+      ${routines
+        .map(
+          (r) => `<a href="/routines/${escapeHtml(r.slug)}" class="card-link">
+            <span class="card-kicker">${escapeHtml(r.budget)} · ${escapeHtml(r.skinType)}</span>
+            <h3>${escapeHtml(r.title)}</h3>
+            <p class="pair-result-body">${escapeHtml(r.subtitle)}</p>
+          </a>`
+        )
+        .join('')}
+    </div>
+  </section>
+  `;
+}
+
+export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, actives }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const evalRes = evaluateRoutine([activeA.slug, activeB.slug], activeMap);
+
+  const othersA = actives
+    .filter((x) => x.slug !== activeA.slug && x.slug !== activeB.slug)
+    .slice(0, 6);
+
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/actifs">Actifs</a></li>
+      <li><a href="/actifs/${escapeHtml(activeA.slug)}">${escapeHtml(activeA.name)}</a></li>
+      <li aria-current="page">${escapeHtml(activeA.name)} + ${escapeHtml(activeB.name)}</li>
+    </ol>
+  </nav>
+
+  <article class="pair-hero">
+    <div class="pair-verdict-banner is-${compatibility.status}">
+      <span class="status-badge ${compatibility.meta.badgeClass}" style="align-self:flex-start">${compatibility.meta.icon} ${escapeHtml(compatibility.meta.label)}</span>
+      <h1>Peut-on mélanger ${escapeHtml(activeA.name)} et ${escapeHtml(activeB.name)} ?</h1>
+      <p style="margin:0;font-weight:600;font-size:1.05rem">${escapeHtml(compatibility.headline)}</p>
+      <p class="pair-result-body" style="color:var(--ink)">${escapeHtml(compatibility.reason)}</p>
+      <p class="card-kicker" style="margin:4px 0 0">Note formulatoire : ${escapeHtml(compatibility.phNote)}</p>
+    </div>
+
+    <section class="surface">
+      <h2>Comment les intégrer dans votre routine ?</h2>
+      <p>${escapeHtml(compatibility.routineAdvice)}</p>
+      <div class="schedule-grid">
+        <div class="schedule-col">
+          <h3>☀ Routine matin conseillée</h3>
+          <ol>
+            ${evalRes.morning.length ? evalRes.morning.map((a) => `<li>${escapeHtml(a.name)}</li>`).join('') : '<li>Nettoyant doux, crème hydratante et SPF</li>'}
+          </ol>
+        </div>
+        <div class="schedule-col">
+          <h3>☾ Routine soir conseillée</h3>
+          <ol>
+            ${evalRes.evening.length ? evalRes.evening.map((a) => `<li>${escapeHtml(a.name)}</li>`).join('') : '<li>Nettoyant doux et crème aux céramides</li>'}
+          </ol>
+        </div>
+      </div>
+      ${
+        evalRes.eveningAlt.length
+          ? `<p class="pair-result-body" style="margin-top:10px"><strong>En alternance (un autre soir) :</strong> ${evalRes.eveningAlt.map((a) => escapeHtml(a.name)).join(', ')}.</p>`
+          : ''
+      }
+      <div class="btn-row">
+        <a href="/?actifs=${escapeHtml(`${activeA.slug},${activeB.slug}`)}" class="btn-primary">Tester avec d’autres actifs</a>
+        <button type="button" id="open-share-card-btn" class="btn-secondary">Créer une fiche Pinterest</button>
+      </div>
+    </section>
+
+    <div class="cards-grid">
+      <section class="surface">
+        <span class="card-kicker">${escapeHtml(activeA.family)}</span>
+        <h2>${escapeHtml(activeA.name)}</h2>
+        <p class="pair-result-body"><strong>INCI :</strong> ${escapeHtml(activeA.inci)}</p>
+        <p>${escapeHtml(activeA.shortBenefit)}</p>
+        <p class="pair-result-body"><strong>Dosage usuel :</strong> ${escapeHtml(activeA.idealConcentration)}</p>
+        <a href="/actifs/${escapeHtml(activeA.slug)}" class="section-link">Fiche complète ${escapeHtml(activeA.name)} →</a>
+      </section>
+      <section class="surface">
+        <span class="card-kicker">${escapeHtml(activeB.family)}</span>
+        <h2>${escapeHtml(activeB.name)}</h2>
+        <p class="pair-result-body"><strong>INCI :</strong> ${escapeHtml(activeB.inci)}</p>
+        <p>${escapeHtml(activeB.shortBenefit)}</p>
+        <p class="pair-result-body"><strong>Dosage usuel :</strong> ${escapeHtml(activeB.idealConcentration)}</p>
+        <a href="/actifs/${escapeHtml(activeB.slug)}" class="section-link">Fiche complète ${escapeHtml(activeB.name)} →</a>
+      </section>
+    </div>
+
+    ${
+      relatedDupes.length
+        ? `<section class="section-block">
+            <h2>Dupes &amp; alternatives contenant ces actifs</h2>
+            <div class="cards-grid">
+              ${relatedDupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+            </div>
+          </section>`
+        : ''
+    }
+
+    <section class="surface section-block">
+      <h2>Questions fréquentes</h2>
+      <div class="faq-list">
+        <details name="faq">
+          <summary>Peut-on utiliser ${escapeHtml(activeA.name)} et ${escapeHtml(activeB.name)} le même jour ?</summary>
+          <p>${escapeHtml(compatibility.routineAdvice)}</p>
+        </details>
+        <details name="faq">
+          <summary>Dans quel ordre appliquer ${escapeHtml(activeA.name)} et ${escapeHtml(activeB.name)} ?</summary>
+          <p>En règle générale, appliquez toujours la texture la plus aqueuse en premier (toner, essence, sérum léger), puis la plus riche (émulsion, crème, huile). Si vous devez les espacer, placez l’antioxydant le matin et l’actif rénovateur ou exfoliant le soir.</p>
+        </details>
+        <details name="faq">
+          <summary>Faut-il un SPF avec ce duo ?</summary>
+          <p>${activeA.photosensitizing || activeB.photosensitizing ? 'Oui, au moins un de ces actifs est photosensibilisant : une protection solaire SPF 30 à 50+ chaque matin est indispensable.' : 'Même si ces deux actifs ne sont pas photosensibilisants, un SPF quotidien reste le meilleur geste pour préserver les résultats sur le teint et la barrière cutanée.'}</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2>Autres combinaisons avec ${escapeHtml(activeA.name)}</h2>
+      <ul class="compat-matrix-list">
+        ${othersA
+          .map((o) => {
+            const res = getPairCompatibility(activeA, o);
+            return `<li>
+              <a href="/melanger/${escapeHtml(makePairSlug(activeA.slug, o.slug))}">
+                <span>${escapeHtml(activeA.name)} + ${escapeHtml(o.name)}</span>
+                <span class="status-badge ${res.meta.badgeClass}">${res.meta.icon} ${escapeHtml(res.meta.shortLabel)}</span>
+              </a>
+            </li>`;
+          })
+          .join('')}
+      </ul>
+    </section>
+  </article>
+  `;
+}
+
+export function renderActifsIndexPage({ actives }) {
+  const trends = actives.filter((a) => a.isTrend2027);
+  const classics = actives.filter((a) => !a.isTrend2027);
+
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Encyclopédie formulatoire</p>
+    <h1>Les ${actives.length} actifs skincare essentiels</h1>
+    <p class="lead">Concentrations usuelles, moment d’application, tolérance et compatibilité détaillée avec chacun des autres actifs.</p>
+  </section>
+
+  <section class="section-block" style="margin-top:16px">
+    <h2>Actifs tendances 2026–2027 (Biotech &amp; Longévité)</h2>
+    <div class="cards-grid cards-grid-3">
+      ${trends
+        .map(
+          (a) => `<a href="/actifs/${escapeHtml(a.slug)}" class="card-link">
+            <span class="card-kicker">${escapeHtml(a.family)} · 2027</span>
+            <h3>${escapeHtml(a.name)}</h3>
+            <p class="pair-result-body">${escapeHtml(a.shortBenefit)}</p>
+          </a>`
+        )
+        .join('')}
+    </div>
+  </section>
+
+  <section class="section-block">
+    <h2>Les piliers dermatologiques</h2>
+    <div class="cards-grid cards-grid-3">
+      ${classics
+        .map(
+          (a) => `<a href="/actifs/${escapeHtml(a.slug)}" class="card-link">
+            <span class="card-kicker">${escapeHtml(a.family)}</span>
+            <h3>${escapeHtml(a.name)}</h3>
+            <p class="pair-result-body">${escapeHtml(a.shortBenefit)}</p>
+          </a>`
+        )
+        .join('')}
+    </div>
+  </section>
+  `;
+}
+
+export function renderActifDetailPage({ active, actives, relatedDupes }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const timingLabel = active.timing === 'matin' ? 'Matin' : active.timing === 'soir' ? 'Soir' : 'Matin & Soir';
+  const others = actives.filter((x) => x.slug !== active.slug);
+
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/actifs">Actifs</a></li>
+      <li aria-current="page">${escapeHtml(active.name)}</li>
+    </ol>
+  </nav>
+
+  <article>
+    <section class="surface">
+      <p class="eyebrow">${escapeHtml(active.family)}${active.isTrend2027 ? ' · Tendance 2027' : ''}</p>
+      <h1>${escapeHtml(active.name)}</h1>
+      <p class="lead">${escapeHtml(active.shortBenefit)}</p>
+      <p>${escapeHtml(active.description)}</p>
+      <div class="hero-meta-row" style="margin-top:16px">
+        <span class="meta-tag">INCI : ${escapeHtml(active.inci)}</span>
+        <span class="meta-tag">Moment : ${timingLabel}</span>
+        <span class="meta-tag">Dosage : ${escapeHtml(active.idealConcentration)}</span>
+        ${active.photosensitizing ? '<span class="meta-tag">SPF matin requis</span>' : ''}
+      </div>
+      <div class="surface-tinted" style="margin-top:14px">
+        <strong>Conseil d’application :</strong> ${escapeHtml(active.tips)}
+      </div>
+      <div class="btn-row">
+        <a href="/?actifs=${escapeHtml(active.slug)}" class="btn-primary">Tester dans le vérificateur</a>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2>Compatibilité de ${escapeHtml(active.name)} avec les autres actifs</h2>
+      <ul class="compat-matrix-list">
+        ${others
+          .map((o) => {
+            const res = getPairCompatibility(active, o);
+            return `<li>
+              <a href="/melanger/${escapeHtml(makePairSlug(active.slug, o.slug))}">
+                <span>${escapeHtml(o.name)}</span>
+                <span class="status-badge ${res.meta.badgeClass}">${res.meta.icon} ${escapeHtml(res.meta.shortLabel)}</span>
+              </a>
+            </li>`;
+          })
+          .join('')}
+      </ul>
+    </section>
+
+    ${
+      relatedDupes.length
+        ? `<section class="section-block">
+            <h2>Dupes &amp; soins au ${escapeHtml(active.name)}</h2>
+            <div class="cards-grid">
+              ${relatedDupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+            </div>
+          </section>`
+        : ''
+    }
+  </article>
+  `;
+}
+
+export function renderDupesIndexPage({ dupes, actives }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const categories = ['Toutes', ...new Set(dupes.map((d) => d.category))];
+
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Comparateur indépendant</p>
+    <h1>Dupes d’actifs skincare</h1>
+    <p class="lead">Même molécule clé, prix au 10 ml transparent et avis de la communauté pour savoir si l’alternative vaut vraiment le soin culte.</p>
+  </section>
+
+  <div class="family-tabs" role="group" aria-label="Filtrer par catégorie de dupe">
+    ${categories
+      .map(
+        (c, i) =>
+          `<button type="button" class="chip${i === 0 ? ' is-active' : ''}" data-dupe-filter="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+      )
+      .join('')}
+  </div>
+
+  <div class="cards-grid" id="dupes-list">
+    ${dupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+  </div>
+  `;
+}
+
+export function renderDupeDetailPage({ dupe, active, otherDupes, actives }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const m = computeDupeMetrics(dupe);
+
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/dupes">Dupes</a></li>
+      <li aria-current="page">${escapeHtml(dupe.dupeBrand)} vs ${escapeHtml(dupe.originalBrand)}</li>
+    </ol>
+  </nav>
+
+  <article>
+    <p class="eyebrow">${escapeHtml(dupe.category)} · Économie estimée ${formatEur(m.savingsEur)}</p>
+    <h1>Dupe ${escapeHtml(dupe.originalBrand)} ${escapeHtml(dupe.originalName)}</h1>
+    <p class="lead">Notre analyse comparative face à ${escapeHtml(dupe.dupeBrand)} ${escapeHtml(dupe.dupeName)} (similitude formulatoire ${dupe.similarityScore}%).</p>
+
+    ${renderDupeCard(dupe, activeMap, { showDetailLink: false })}
+
+    <section class="surface section-block">
+      <h2>Ce qui change vraiment</h2>
+      <p>${escapeHtml(dupe.keyDifferences)}</p>
+      ${
+        active
+          ? `<div class="btn-row">
+              <a href="/actifs/${escapeHtml(active.slug)}" class="btn-secondary">Découvrir l’actif : ${escapeHtml(active.name)}</a>
+              <a href="/?actifs=${escapeHtml(active.slug)}" class="btn-primary">Vérifier dans ma routine</a>
+            </div>`
+          : ''
+      }
+    </section>
+
+    ${
+      otherDupes.length
+        ? `<section class="section-block">
+            <h2>Autres dupes à découvrir</h2>
+            <div class="cards-grid">
+              ${otherDupes.slice(0, 4).map((d) => renderDupeCard(d, activeMap)).join('')}
+            </div>
+          </section>`
+        : ''
+    }
+  </article>
+  `;
+}
+
+export function renderRoutinesIndexPage({ routines, actives }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Guides pratiques</p>
+    <h1>Routines complètes petit budget</h1>
+    <p class="lead">Des combinaisons cohérentes d’actifs compatibles pour cibler un besoin précis sans multiplier les flacons.</p>
+  </section>
+  <div class="cards-grid">
+    ${routines
+      .map(
+        (r) => `<a href="/routines/${escapeHtml(r.slug)}" class="card-link">
+          <span class="card-kicker">${escapeHtml(r.budget)} · ${escapeHtml(r.skinType)}</span>
+          <h2>${escapeHtml(r.title)}</h2>
+          <p class="pair-result-body">${escapeHtml(r.subtitle)}</p>
+          <p class="card-kicker" style="margin-top:4px">${r.activeSlugs.map((s) => escapeHtml(activeMap.get(s)?.name || s)).join(' · ')}</p>
+        </a>`
+      )
+      .join('')}
+  </div>
+  `;
+}
+
+export function renderRoutineDetailPage({ routine, actives }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/routines">Routines</a></li>
+      <li aria-current="page">${escapeHtml(routine.title)}</li>
+    </ol>
+  </nav>
+  <article class="surface">
+    <p class="eyebrow">${escapeHtml(routine.budget)} · ${escapeHtml(routine.skinType)}</p>
+    <h1>${escapeHtml(routine.title)}</h1>
+    <p class="lead">${escapeHtml(routine.subtitle)}</p>
+
+    <div class="schedule-grid">
+      <div class="schedule-col">
+        <h3>☀ Routine du matin</h3>
+        <ol>${routine.morningSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+      </div>
+      <div class="schedule-col">
+        <h3>☾ Routine du soir</h3>
+        <ol>${routine.eveningSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+      </div>
+    </div>
+
+    <ul class="alert-list" style="margin-top:16px">
+      ${routine.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}
+    </ul>
+
+    <div class="btn-row">
+      <a href="/?actifs=${escapeHtml(routine.activeSlugs.join(','))}" class="btn-primary">Ouvrir dans le vérificateur</a>
+    </div>
+
+    <section class="section-block">
+      <h2>Actifs inclus</h2>
+      <div class="cards-grid cards-grid-3">
+        ${routine.activeSlugs
+          .map((slug) => {
+            const a = activeMap.get(slug);
+            if (!a) return '';
+            return `<a href="/actifs/${escapeHtml(a.slug)}" class="card-link">
+              <span class="card-kicker">${escapeHtml(a.family)}</span>
+              <h3>${escapeHtml(a.name)}</h3>
+              <p class="pair-result-body">${escapeHtml(a.shortBenefit)}</p>
+            </a>`;
+          })
+          .join('')}
+      </div>
+    </section>
+  </article>
+  `;
+}
+
+export function renderTroussePage() {
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Votre espace personnel</p>
+    <h1>Ma Trousse Skincare</h1>
+    <p class="lead">Retrouvez toutes vos routines enregistrées, leur score barrière cutanée et rechargez-les en un tap quand vous ajoutez un nouveau sérum.</p>
+  </section>
+
+  <section class="surface" id="trousse-app">
+    <div id="trousse-signed-out">
+      <h2>Synchronisez votre trousse</h2>
+      <p class="pair-result-body">Connectez-vous avec Google pour enregistrer et retrouver vos routines sur votre téléphone à tout moment.</p>
+      <div class="btn-row">
+        <button type="button" id="trousse-signin-btn" class="btn-primary">Continuer avec Google</button>
+        <a href="/" class="btn-secondary">Retour au vérificateur</a>
+      </div>
+    </div>
+
+    <div id="trousse-signed-in" hidden>
+      <div class="dupe-top" style="margin-bottom:14px">
+        <h2 style="margin:0">Vos routines sauvegardées</h2>
+        <button type="button" id="trousse-signout-btn" class="btn-ghost">Se déconnecter</button>
+      </div>
+      <div id="trousse-list" class="cards-grid"></div>
+      <p id="trousse-empty" class="pair-result-body" hidden>Vous n’avez pas encore sauvegardé de routine. Composez votre sélection sur la page d’accueil puis cliquez sur « Sauvegarder dans Ma Trousse ».</p>
+    </div>
+  </section>
+  `;
+}
+
+export function renderAdminPage({ actives, dupes }) {
+  const totalClicks = dupes.reduce((sum, d) => sum + (d.clickCount || 0), 0);
+  const totalVotes = dupes.reduce((sum, d) => sum + (d.agreeCount || 0) + (d.disagreeCount || 0), 0);
+
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Gestion mobile</p>
+    <h1>Espace éditeur</h1>
+    <p class="lead">Ajoutez un dupe viral, mettez à jour vos identifiants d’affiliation ou consultez les clics directement depuis votre téléphone.</p>
+  </section>
+
+  <div class="stats-strip">
+    <div class="stat-tile">
+      <div class="stat-value">${dupes.length}</div>
+      <div class="stat-label">Dupes publiés</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">${totalClicks}</div>
+      <div class="stat-label">Clics marchands</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">${totalVotes}</div>
+      <div class="stat-label">Votes communauté</div>
+    </div>
+  </div>
+
+  <section class="surface" id="admin-gate">
+    <h2>Accès réservé</h2>
+    <p class="pair-result-body">Connectez-vous avec le compte Google administrateur pour modifier le catalogue et les liens affiliés.</p>
+    <div class="btn-row">
+      <button type="button" id="admin-signin-btn" class="btn-primary">Continuer avec Google</button>
+    </div>
+    <p id="admin-gate-error" class="pair-result-body" style="color:var(--brick);margin-top:10px" hidden></p>
+  </section>
+
+  <div id="admin-panel" hidden>
+    <section class="surface">
+      <h2>Identifiants d’affiliation</h2>
+      <form id="admin-affiliate-form" class="form-grid form-grid-2">
+        <div class="field">
+          <label for="aff-amazon">Tag Amazon Partenaires FR</label>
+          <input id="aff-amazon" name="amazonTag" type="text" placeholder="ex : formuleclaire-21">
+        </div>
+        <div class="field">
+          <label for="aff-awin">ID éditeur Awin</label>
+          <input id="aff-awin" name="awinPublisherId" type="text" placeholder="ex : 123456">
+        </div>
+        <div class="field">
+          <label for="aff-sephora">Merchant ID Sephora (Awin)</label>
+          <input id="aff-sephora" name="sephoraMerchantId" type="text" value="6964">
+        </div>
+        <div class="field">
+          <label for="aff-nocibe">Merchant ID Nocibé (Awin)</label>
+          <input id="aff-nocibe" name="nocibeMerchantId" type="text" placeholder="Optionnel">
+        </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label for="aff-disclosure">Mention de transparence (pied de page)</label>
+          <textarea id="aff-disclosure" name="disclosureNote"></textarea>
+        </div>
+        <div style="grid-column:1 / -1">
+          <button type="submit" class="btn-primary">Enregistrer la configuration</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="surface section-block">
+      <h2>Ajouter ou modifier un dupe</h2>
+      <form id="admin-dupe-form" class="form-grid form-grid-2">
+        <div class="field">
+          <label for="dupe-slug">Slug URL (ex: rhode-vs-byoma)</label>
+          <input id="dupe-slug" name="slug" type="text" required>
+        </div>
+        <div class="field">
+          <label for="dupe-active">Actif principal</label>
+          <select id="dupe-active" name="activeSlug" required>
+            ${actives.map((a) => `<option value="${escapeHtml(a.slug)}">${escapeHtml(a.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="dupe-cat">Catégorie</label>
+          <input id="dupe-cat" name="category" type="text" placeholder="Sérum Éclat" required>
+        </div>
+        <div class="field">
+          <label for="dupe-sim">Score de similitude (0–100)</label>
+          <input id="dupe-sim" name="similarityScore" type="number" min="0" max="100" value="85" required>
+        </div>
+        <div class="field">
+          <label for="dupe-orig-brand">Marque originale</label>
+          <input id="dupe-orig-brand" name="originalBrand" type="text" required>
+        </div>
+        <div class="field">
+          <label for="dupe-orig-name">Nom produit original</label>
+          <input id="dupe-orig-name" name="originalName" type="text" required>
+        </div>
+        <div class="field">
+          <label for="dupe-orig-price">Prix original (€)</label>
+          <input id="dupe-orig-price" name="originalPrice" type="number" step="0.01" required>
+        </div>
+        <div class="field">
+          <label for="dupe-orig-vol">Contenance originale (ml)</label>
+          <input id="dupe-orig-vol" name="originalVolumeMl" type="number" value="30" required>
+        </div>
+        <div class="field">
+          <label for="dupe-brand">Marque dupe</label>
+          <input id="dupe-brand" name="dupeBrand" type="text" required>
+        </div>
+        <div class="field">
+          <label for="dupe-name">Nom produit dupe</label>
+          <input id="dupe-name" name="dupeName" type="text" required>
+        </div>
+        <div class="field">
+          <label for="dupe-price">Prix dupe (€)</label>
+          <input id="dupe-price" name="dupePrice" type="number" step="0.01" required>
+        </div>
+        <div class="field">
+          <label for="dupe-vol">Contenance dupe (ml)</label>
+          <input id="dupe-vol" name="dupeVolumeMl" type="number" value="30" required>
+        </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label for="dupe-summary">Résumé comparatif</label>
+          <textarea id="dupe-summary" name="summary" required></textarea>
+        </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label for="dupe-diff">Différences clés</label>
+          <textarea id="dupe-diff" name="keyDifferences"></textarea>
+        </div>
+        <div class="field">
+          <label for="dupe-amazon">URL Amazon FR</label>
+          <input id="dupe-amazon" name="amazonUrl" type="url">
+        </div>
+        <div class="field">
+          <label for="dupe-sephora">URL Sephora FR</label>
+          <input id="dupe-sephora" name="sephoraUrl" type="url">
+        </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label for="dupe-nocibe">URL Nocibé</label>
+          <input id="dupe-nocibe" name="nocibeUrl" type="url">
+        </div>
+        <div style="grid-column:1 / -1">
+          <button type="submit" class="btn-primary">Publier le dupe</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="surface section-block">
+      <h2>Dupes existants &amp; clics</h2>
+      <div class="table-wrap">
+        <table class="clean-table">
+          <caption>Liste des comparatifs enregistrés</caption>
+          <thead>
+            <tr>
+              <th scope="col">Comparatif</th>
+              <th scope="col">Clics</th>
+              <th scope="col">Votes</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="admin-dupes-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  `;
+}
+
+export function renderLegalPage({ disclosureNote }) {
+  return `
+  <article class="surface">
+    <p class="eyebrow">Transparence &amp; Conformité</p>
+    <h1>Mentions légales, disclaimer cosmétique et confidentialité</h1>
+
+    <h2>Avertissement cosmétique</h2>
+    <p>Les informations proposées sur <strong>Formule Claire</strong> sont fournies à titre purement informatif et pédagogique sur les ingrédients cosmétiques courants. Elles ne constituent en aucun cas un avis médical, un diagnostic dermatologique ni une prescription. En cas d’acné sévère, d’eczéma, de rosacée, de grossesse, d’allaitement ou de réaction cutanée persistante, consultez un dermatologue ou un pharmacien.</p>
+
+    <h2>Transparence sur l’affiliation</h2>
+    <p>${escapeHtml(disclosureNote)}</p>
+    <p>Les prix et disponibilités affichés sur les fiches comparatives sont indicatifs et peuvent évoluer chez les distributeurs. Les scores de similitude reposent sur les actifs clés déclarés et les retours communautaires.</p>
+
+    <h2>Données personnelles (RGPD)</h2>
+    <p>Vous pouvez utiliser le vérificateur de routine et consulter l’ensemble des fiches sans créer de compte. Lorsque vous choisissez de vous connecter avec Google, nous utilisons uniquement votre identifiant et votre adresse e-mail afin de sauvegarder vos routines personnelles dans « Ma Trousse » et d’éviter les votes multiples sur les dupes. Vous pouvez supprimer vos routines à tout moment depuis votre trousse.</p>
+  </article>
+  `;
+}

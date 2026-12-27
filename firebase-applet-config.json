@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyA75WS31FHLShhZPnAiC5UXOjbQIASVOo4",
+  "appId": "1:1088141369864:web:a62f19c2f9ef9a92c4a7bd",
+  "authDomain": "eco-effort-dtpdm.firebaseapp.com",
+  "messagingSenderId": "1088141369864",
+  "projectId": "eco-effort-dtpdm",
+  "projectNumber": "1088141369864",
+  "storageBucket": "eco-effort-dtpdm.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "formuleclaire-db"
+}

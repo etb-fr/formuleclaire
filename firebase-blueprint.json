@@ -1,0 +1,358 @@
+{
+  "entities": {
+    "ActiveIngredient": {
+      "title": "Actif cosmétique",
+      "description": "Fiche d'un actif skincare utilisé dans le vérificateur de compatibilité et le catalogue SEO.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Identifiant URL unique de l'actif.",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nom courant en français.",
+          "maxLength": 100
+        },
+        "inci": {
+          "type": "string",
+          "description": "Nom INCI cosmétique.",
+          "maxLength": 160
+        },
+        "family": {
+          "type": "string",
+          "description": "Famille fonctionnelle de l'actif.",
+          "maxLength": 60
+        },
+        "isTrend2027": {
+          "type": "boolean",
+          "description": "Indique si l'actif fait partie des tendances 2026-2027."
+        },
+        "shortBenefit": {
+          "type": "string",
+          "description": "Bénéfice principal résumé en une phrase.",
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "description": "Explication détaillée du fonctionnement cosmétique.",
+          "maxLength": 2000
+        },
+        "concerns": {
+          "type": "array",
+          "description": "Préoccupations cutanées ciblées (max 10).",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "idealConcentration": {
+          "type": "string",
+          "description": "Plage de concentration cosmétique usuelle.",
+          "maxLength": 80
+        },
+        "timing": {
+          "type": "string",
+          "description": "Moment d'application recommandé.",
+          "enum": ["matin", "soir", "matin_soir"]
+        },
+        "layerOrder": {
+          "type": "number",
+          "description": "Ordre d'application (1 à 10)."
+        },
+        "irritationWeight": {
+          "type": "number",
+          "description": "Indice d'irritation relative (0 à 4)."
+        },
+        "photosensitizing": {
+          "type": "boolean",
+          "description": "Indique si un SPF est indispensable le matin."
+        },
+        "tips": {
+          "type": "string",
+          "description": "Conseils pratiques d'introduction et de tolérance.",
+          "maxLength": 1000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de dernière mise à jour."
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "inci",
+        "family",
+        "isTrend2027",
+        "shortBenefit",
+        "description",
+        "concerns",
+        "idealConcentration",
+        "timing",
+        "layerOrder",
+        "irritationWeight",
+        "photosensitizing",
+        "tips",
+        "updatedAt"
+      ]
+    },
+    "DupeComparison": {
+      "title": "Comparatif de dupe d'actif",
+      "description": "Comparaison entre un soin culte haut de gamme et une alternative plus accessible partageant le même actif clé.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "activeSlug": {
+          "type": "string",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "originalBrand": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "originalName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "originalPrice": {
+          "type": "number"
+        },
+        "originalVolumeMl": {
+          "type": "number"
+        },
+        "dupeBrand": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dupeName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "dupePrice": {
+          "type": "number"
+        },
+        "dupeVolumeMl": {
+          "type": "number"
+        },
+        "similarityScore": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "keyDifferences": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "amazonUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "sephoraUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "nocibeUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "agreeCount": {
+          "type": "number"
+        },
+        "disagreeCount": {
+          "type": "number"
+        },
+        "clickCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "activeSlug",
+        "category",
+        "originalBrand",
+        "originalName",
+        "originalPrice",
+        "originalVolumeMl",
+        "dupeBrand",
+        "dupeName",
+        "dupePrice",
+        "dupeVolumeMl",
+        "similarityScore",
+        "summary",
+        "keyDifferences",
+        "amazonUrl",
+        "sephoraUrl",
+        "nocibeUrl",
+        "agreeCount",
+        "disagreeCount",
+        "clickCount",
+        "updatedAt"
+      ]
+    },
+    "DupeVote": {
+      "title": "Vote communautaire sur un dupe",
+      "description": "Vote unique par utilisatrice et par fiche dupe, écrit exclusivement par le serveur.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "dupeId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["agree", "disagree"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "dupeId", "verdict", "updatedAt"]
+    },
+    "SavedRoutine": {
+      "title": "Routine sauvegardée (Ma Trousse)",
+      "description": "Routine skincare personnelle enregistrée par une utilisatrice authentifiée.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "activeSlugs": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "productNames": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "maxLength": 140
+          }
+        },
+        "skinType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "barrierScore": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "activeSlugs",
+        "productNames",
+        "skinType",
+        "barrierScore",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AffiliateConfig": {
+      "title": "Configuration affiliation",
+      "description": "Identifiants partenaires centralisés pour décorer dynamiquement les liens marchands.",
+      "type": "object",
+      "properties": {
+        "amazonTag": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "awinPublisherId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sephoraMerchantId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "nocibeMerchantId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "disclosureNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "amazonTag",
+        "awinPublisherId",
+        "sephoraMerchantId",
+        "nocibeMerchantId",
+        "disclosureNote",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/actives/{activeId}": {
+      "schema": "ActiveIngredient",
+      "description": "Catalogue des 24 actifs skincare."
+    },
+    "/dupes/{dupeId}": {
+      "schema": "DupeComparison",
+      "description": "Comparatifs de dupes d'actifs avec votes et suivi de clics."
+    },
+    "/dupeVotes/{voteId}": {
+      "schema": "DupeVote",
+      "description": "Votes individuels par utilisatrice (ID: ownerId_dupeId)."
+    },
+    "/routines/{routineId}": {
+      "schema": "SavedRoutine",
+      "description": "Routines enregistrées dans Ma Trousse Skincare."
+    },
+    "/affiliateConfig/{configId}": {
+      "schema": "AffiliateConfig",
+      "description": "Réglages d'affiliation gérés par l'administrateur."
+    }
+  }
+}

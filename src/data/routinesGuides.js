@@ -1,0 +1,97 @@
+export const ROUTINE_GUIDES = [
+  {
+    slug: 'acne-petit-budget',
+    title: 'Routine imperfections petit budget',
+    subtitle: 'Moins de 35 € pour cibler points noirs, sébum et petits boutons sans brûler la barrière cutanée.',
+    budget: '~32 €',
+    skinType: 'Peau mixte à grasse',
+    activeSlugs: ['acide-salicylique', 'niacinamide', 'ceramides', 'spf'],
+    morningSteps: [
+      'Nettoyant doux sans sulfate au pH physiologique',
+      'Sérum Niacinamide 5–10 % (régule le sébum et les marques)',
+      'Crème légère aux céramides',
+      'Protection solaire fluide SPF 50+ (indispensable même par temps gris)',
+    ],
+    eveningSteps: [
+      'Nettoyage doux (double nettoyage si maquillage ou SPF résistant)',
+      'Acide salicylique (BHA) 2 à 3 soirs par semaine uniquement',
+      'Les autres soirs : Niacinamide seul pour laisser la peau récupérer',
+      'Crème hydratante non comédogène aux céramides',
+    ],
+    warnings: [
+      'N’ajoutez jamais un exfoliant fort et du rétinol en même temps au démarrage.',
+      'Si la peau tiraille ou pèle, passez le BHA à 1 soir par semaine.',
+    ],
+  },
+  {
+    slug: 'taches-post-acne',
+    title: 'Routine taches & marques post-acné',
+    subtitle: 'Un trio doux et cohérent (acide tranexamique, niacinamide, acide azélaïque) pour un teint unifié.',
+    budget: '~44 €',
+    skinType: 'Toutes carnations sujettes aux marques',
+    activeSlugs: ['acide-tranexamique', 'niacinamide', 'acide-azelaique', 'spf'],
+    morningSteps: [
+      'Nettoyage doux à l’eau tiède',
+      'Sérum Niacinamide + Acide Tranexamique',
+      'Crème hydratante légère',
+      'SPF 50+ quotidien (sans lui, les taches foncent de nouveau)',
+    ],
+    eveningSteps: [
+      'Démaquillage et nettoyant doux',
+      'Acide azélaïque 10 % sur peau parfaitement sèche',
+      'Crème hydratante apaisante',
+    ],
+    warnings: [
+      'La patience est clé : les marques pigmentaires demandent 8 à 12 semaines de régularité.',
+      'Évitez de gratter ou pincer les imperfections, principale cause des marques persistantes.',
+    ],
+  },
+  {
+    slug: 'barriere-cutanee',
+    title: 'Protocole réparation barrière cutanée',
+    subtitle: 'La routine « skinimalisme » 2027 quand la peau pique, tiraille ou a subi trop d’actifs.',
+    budget: '~36 €',
+    skinType: 'Peau sensibilisée ou sur-exfoliée',
+    activeSlugs: ['centella-asiatica', 'ectoine', 'ceramides', 'squalane', 'spf'],
+    morningSteps: [
+      'Rinçage doux à l’eau fraîche ou lait nettoyant sans mousse',
+      'Ampoule à la Centella asiatica sur peau légèrement humide',
+      'Soin à l’ectoïne ou crème riche aux céramides',
+      'SPF 50+ apaisant',
+    ],
+    eveningSteps: [
+      'Nettoyage ultra-doux',
+      'Centella asiatica + Ectoïne',
+      'Crème barrière aux céramides',
+      '2 gouttes de squalane pour sceller l’hydratation',
+    ],
+    warnings: [
+      'Stoppez temporairement rétinoïdes, AHA, BHA et vitamine C pure pendant 10 à 14 jours.',
+      'En cas de brûlure persistante ou d’eczéma, consultez un dermatologue.',
+    ],
+  },
+  {
+    slug: 'peau-sensible-k-beauty',
+    title: 'Routine K-Beauty douce & cloudglow',
+    subtitle: 'Inspirée des tendances coréennes 2027 : PDRN, ferments, centella et solaire invisible.',
+    budget: '~49 €',
+    skinType: 'Peau sensible, terne ou déshydratée',
+    activeSlugs: ['postbiotiques', 'pdrn', 'centella-asiatica', 'spf'],
+    morningSteps: [
+      'Nettoyage doux',
+      'Essence aux ferments / postbiotiques (tapotée à la main)',
+      'Sérum ou toner au PDRN pour l’effet rebondi',
+      'Solaire coréen léger SPF 50+',
+    ],
+    eveningSteps: [
+      'Double nettoyage doux (huile légère + gel sans parfum)',
+      'Essence postbiotiques',
+      'Ampoule Centella asiatica + sérum PDRN',
+      'Crème confort légère',
+    ],
+    warnings: [
+      'Introduisez un seul nouveau produit coréen toutes les 2 semaines pour tester votre tolérance.',
+      'Privilégiez des formules sans parfum si votre peau rougit facilement.',
+    ],
+  },
+];

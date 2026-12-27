@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "eco-effort-dtpdm",
+    "production": "eco-effort-dtpdm"
+  }
+}

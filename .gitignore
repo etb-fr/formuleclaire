@@ -1,0 +1,5 @@
+node_modules/
+.env*
+public/assets/app.bundle.js.map
+.DS_Store
+*.log

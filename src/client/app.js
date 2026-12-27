@@ -1,0 +1,1007 @@
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  doc,
+  addDoc,
+  deleteDoc,
+  getDocs,
+  query,
+  where,
+  serverTimestamp,
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
+import { evaluateRoutine, makePairSlug } from '../data/compatibilityEngine.js';
+
+const ADMIN_EMAIL = 'etienne.biville@gmail.com';
+
+// Guard 127.0.0.1 -> localhost pour compatibilité Firebase Auth
+if (typeof window !== 'undefined' && window.location.hostname === '127.0.0.1') {
+  const fixedUrl = new URL(window.location.href);
+  fixedUrl.hostname = 'localhost';
+  window.location.replace(fixedUrl.toString());
+}
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || 'formuleclaire-db');
+
+const OperationType = {
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+};
+
+function handleFirestoreError(error, operationType, path) {
+  const u = auth.currentUser;
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    authInfo: {
+      userId: u?.uid ?? null,
+      email: u?.email ?? null,
+      emailVerified: u?.emailVerified ?? null,
+      isAnonymous: u?.isAnonymous ?? null,
+      tenantId: u?.tenantId ?? null,
+      providerInfo: (u?.providerData || []).map((p) => ({
+        providerId: p.providerId,
+        email: p.email,
+      })),
+    },
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+function readPageData() {
+  const el = document.getElementById('fc-page-data');
+  if (!el) return {};
+  try {
+    return JSON.parse(el.textContent || '{}');
+  } catch {
+    return {};
+  }
+}
+
+const pageData = readPageData();
+
+function showToast(msg, durationMs = 2800) {
+  const el = document.getElementById('toast-banner');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => {
+    el.hidden = true;
+  }, durationMs);
+}
+
+function escapeText(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Fallback light-dismiss <dialog closedby="any"> pour Safari
+if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e, dialog);
+    });
+    dialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e, dialog)) dialog.close();
+    });
+  }
+}
+
+// --- AUTHENTIFICATION GOOGLE (signInWithPopup uniquement) ---
+
+const authDialog = document.getElementById('auth-dialog');
+const authHeaderBtn = document.getElementById('auth-header-btn');
+const googleSignInBtn = document.getElementById('google-signin-btn');
+const openBrowserLink = document.getElementById('open-browser-signin-link');
+const authStatusBox = document.getElementById('auth-dialog-status');
+
+function showAuthFallback(message) {
+  if (authStatusBox) {
+    authStatusBox.textContent = message;
+    authStatusBox.hidden = false;
+  }
+  if (openBrowserLink) {
+    openBrowserLink.href = window.location.href;
+    openBrowserLink.hidden = false;
+  }
+  if (authDialog && !authDialog.open) {
+    authDialog.showModal();
+  }
+}
+
+async function ensureSignedIn() {
+  if (auth.currentUser) return auth.currentUser;
+  const inIframe = window.self !== window.top;
+  try {
+    const provider = new GoogleAuthProvider();
+    const res = await signInWithPopup(auth, provider);
+    if (authDialog?.open) authDialog.close();
+    return res.user;
+  } catch (err) {
+    const code = err?.code || '';
+    if (
+      inIframe ||
+      code === 'auth/popup-blocked' ||
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/unauthorized-domain'
+    ) {
+      showAuthFallback(
+        code === 'auth/unauthorized-domain'
+          ? 'Ce domaine doit être autorisé ou ouvert dans le navigateur principal. Patientez quelques instants puis rechargez la page.'
+          : 'La fenêtre de connexion a été bloquée ou fermée. Utilisez le bouton ci-dessous pour ouvrir la page dans votre navigateur.'
+      );
+      return null;
+    }
+    showToast('Connexion impossible pour le moment.');
+    return null;
+  }
+}
+
+authHeaderBtn?.addEventListener('click', async () => {
+  if (auth.currentUser) {
+    window.location.href = '/trousse';
+    return;
+  }
+  if (authDialog && !authDialog.open) {
+    if (authStatusBox) authStatusBox.hidden = true;
+    if (openBrowserLink) openBrowserLink.hidden = window.self === window.top;
+    if (openBrowserLink) openBrowserLink.href = window.location.href;
+    authDialog.showModal();
+  }
+});
+
+googleSignInBtn?.addEventListener('click', async () => {
+  const user = await ensureSignedIn();
+  if (user) {
+    showToast(`Connecté en tant que ${user.displayName || user.email}`);
+  }
+});
+
+// --- VÉRIFICATEUR DE ROUTINE (PAGE D'ACCUEIL) ---
+
+let currentEval = null;
+let selectedSlugs = [];
+let selectedProductNames = [];
+
+function initChecker() {
+  const appRoot = document.getElementById('checker-app');
+  if (!appRoot || !Array.isArray(pageData.actives)) return;
+
+  const activeMap = new Map(pageData.actives.map((a) => [a.slug, a]));
+  const products = Array.isArray(pageData.products) ? pageData.products : [];
+  selectedSlugs =
+    Array.isArray(pageData.preselected) && pageData.preselected.length
+      ? pageData.preselected.filter((s) => activeMap.has(s))
+      : ['niacinamide', 'retinol', 'ceramides'].filter((s) => activeMap.has(s));
+
+  const searchInput = document.getElementById('checker-search-input');
+  const suggestionsEl = document.getElementById('product-suggestions');
+  const trayEl = document.getElementById('selected-tray');
+  const familyTabs = appRoot.querySelectorAll('[data-family-filter]');
+  const activeButtons = appRoot.querySelectorAll('[data-toggle-active]');
+
+  function renderCheckerState() {
+    currentEval = evaluateRoutine(selectedSlugs, activeMap);
+
+    // Tray
+    if (trayEl) {
+      if (!currentEval.selectedActives.length) {
+        trayEl.innerHTML = '<span class="selected-tray-empty">Sélectionnez au moins 2 actifs ou recherchez un produit ci-dessus.</span>';
+      } else {
+        trayEl.innerHTML = currentEval.selectedActives
+          .map(
+            (a) =>
+              `<button type="button" class="selected-pill" data-remove-active="${escapeText(a.slug)}" aria-label="Retirer ${escapeText(a.name)}">${escapeText(a.name)} <span aria-hidden="true">×</span></button>`
+          )
+          .join('');
+        trayEl.querySelectorAll('[data-remove-active]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const s = btn.getAttribute('data-remove-active');
+            selectedSlugs = selectedSlugs.filter((x) => x !== s);
+            renderCheckerState();
+          });
+        });
+      }
+    }
+
+    // Active buttons state
+    activeButtons.forEach((btn) => {
+      const slug = btn.getAttribute('data-toggle-active');
+      btn.setAttribute('aria-pressed', selectedSlugs.includes(slug) ? 'true' : 'false');
+    });
+
+    // Overall badge
+    const badgeEl = document.getElementById('overall-badge');
+    if (badgeEl) {
+      badgeEl.className = `status-badge ${currentEval.overallMeta.badgeClass}`;
+      badgeEl.textContent = `${currentEval.overallMeta.icon} ${currentEval.overallMeta.label}`;
+    }
+
+    // Barrier meter
+    const labelEl = document.getElementById('barrier-label');
+    const scoreEl = document.getElementById('barrier-score');
+    const fillEl = document.getElementById('barrier-fill');
+    if (labelEl) labelEl.textContent = currentEval.barrierLabel;
+    if (scoreEl) scoreEl.textContent = `${currentEval.barrierScore}/100`;
+    if (fillEl) {
+      fillEl.style.setProperty('--score-pct', `${currentEval.barrierScore}%`);
+      fillEl.className = `barrier-bar-fill${
+        currentEval.barrierTone === 'warn' ? ' is-warn' : currentEval.barrierTone === 'danger' ? ' is-danger' : ''
+      }`;
+    }
+
+    // Alerts
+    const alertsEl = document.getElementById('routine-alerts');
+    if (alertsEl) {
+      if (currentEval.alerts.length) {
+        alertsEl.innerHTML = currentEval.alerts.map((al) => `<li>⚠ ${escapeText(al)}</li>`).join('');
+        alertsEl.hidden = false;
+      } else {
+        alertsEl.innerHTML = '';
+        alertsEl.hidden = true;
+      }
+    }
+
+    // Schedule
+    const morningEl = document.getElementById('morning-steps');
+    const eveningEl = document.getElementById('evening-steps');
+    if (morningEl) {
+      morningEl.innerHTML = currentEval.morning.length
+        ? currentEval.morning.map((a) => `<li>${escapeText(a.name)}</li>`).join('')
+        : '<li>Nettoyant doux &amp; crème</li>';
+    }
+    if (eveningEl) {
+      eveningEl.innerHTML = currentEval.evening.length
+        ? currentEval.evening.map((a) => `<li>${escapeText(a.name)}</li>`).join('')
+        : '<li>Nettoyant doux &amp; crème</li>';
+    }
+
+    // Pairs
+    const pairsEl = document.getElementById('pair-results');
+    if (pairsEl) {
+      if (!currentEval.pairs.length) {
+        pairsEl.innerHTML = '<li class="pair-result-card"><p class="pair-result-body">Ajoutez un deuxième actif pour voir la compatibilité détaillée.</p></li>';
+      } else {
+        pairsEl.innerHTML = currentEval.pairs
+          .map(
+            (p) => `<li class="pair-result-card">
+              <div class="pair-result-head">
+                <a href="/melanger/${escapeText(p.pairSlug)}" class="pair-result-title">${escapeText(p.aName)} + ${escapeText(p.bName)}</a>
+                <span class="status-badge ${p.meta.badgeClass}">${p.meta.icon} ${escapeText(p.meta.shortLabel)}</span>
+              </div>
+              <p class="pair-result-body">${escapeText(p.headline)}</p>
+            </li>`
+          )
+          .join('');
+      }
+    }
+  }
+
+  activeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slug = btn.getAttribute('data-toggle-active');
+      if (selectedSlugs.includes(slug)) {
+        selectedSlugs = selectedSlugs.filter((x) => x !== slug);
+      } else {
+        if (selectedSlugs.length >= 12) {
+          showToast('Maximum 12 actifs par routine.');
+          return;
+        }
+        selectedSlugs.push(slug);
+      }
+      renderCheckerState();
+    });
+  });
+
+  // Family filters
+  familyTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const fam = tab.getAttribute('data-family-filter');
+      familyTabs.forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      activeButtons.forEach((btn) => {
+        if (fam === 'Tous') {
+          btn.hidden = false;
+        } else if (fam === 'Tendances 2027') {
+          btn.hidden = btn.getAttribute('data-trend') !== '1';
+        } else {
+          btn.hidden = btn.getAttribute('data-family') !== fam;
+        }
+      });
+    });
+  });
+
+  // Quick presets
+  appRoot.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-preset');
+      if (val === 'clear') {
+        selectedSlugs = [];
+        selectedProductNames = [];
+      } else {
+        selectedSlugs = val.split(',').filter((s) => activeMap.has(s));
+      }
+      renderCheckerState();
+    });
+  });
+
+  // Search (actives + viral products)
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!suggestionsEl) return;
+    if (q.length < 2) {
+      suggestionsEl.hidden = true;
+      suggestionsEl.innerHTML = '';
+      return;
+    }
+
+    const matchedActives = pageData.actives.filter(
+      (a) => a.name.toLowerCase().includes(q) || a.inci.toLowerCase().includes(q) || a.slug.includes(q)
+    );
+    const matchedProducts = products.filter(
+      (p) => `${p.brand} ${p.name}`.toLowerCase().includes(q)
+    );
+
+    const items = [];
+    for (const p of matchedProducts.slice(0, 6)) {
+      items.push(
+        `<li><button type="button" data-pick-product="${escapeText(p.id)}">
+          <strong>${escapeText(p.brand)} — ${escapeText(p.name)}</strong>
+          <span class="sugg-sub">Ajoute : ${p.activeSlugs.map((s) => escapeText(activeMap.get(s)?.name || s)).join(', ')}</span>
+        </button></li>`
+      );
+    }
+    for (const a of matchedActives.slice(0, 6)) {
+      items.push(
+        `<li><button type="button" data-pick-active="${escapeText(a.slug)}">
+          <strong>${escapeText(a.name)}</strong>
+          <span class="sugg-sub">${escapeText(a.family)} · ${escapeText(a.inci)}</span>
+        </button></li>`
+      );
+    }
+
+    if (!items.length) {
+      suggestionsEl.innerHTML = '<li style="padding:10px 12px;color:#757c77;font-size:0.86rem">Aucun résultat trouvé.</li>';
+    } else {
+      suggestionsEl.innerHTML = items.join('');
+    }
+    suggestionsEl.hidden = false;
+
+    suggestionsEl.querySelectorAll('[data-pick-active]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const slug = b.getAttribute('data-pick-active');
+        if (!selectedSlugs.includes(slug) && selectedSlugs.length < 12) {
+          selectedSlugs.push(slug);
+        }
+        searchInput.value = '';
+        suggestionsEl.hidden = true;
+        renderCheckerState();
+      });
+    });
+
+    suggestionsEl.querySelectorAll('[data-pick-product]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-pick-product');
+        const prod = products.find((x) => x.id === id);
+        if (prod) {
+          for (const s of prod.activeSlugs) {
+            if (!selectedSlugs.includes(s) && activeMap.has(s) && selectedSlugs.length < 12) {
+              selectedSlugs.push(s);
+            }
+          }
+          const fullName = `${prod.brand} ${prod.name}`;
+          if (!selectedProductNames.includes(fullName) && selectedProductNames.length < 12) {
+            selectedProductNames.push(fullName);
+          }
+        }
+        searchInput.value = '';
+        suggestionsEl.hidden = true;
+        renderCheckerState();
+      });
+    });
+  });
+
+  // Sauvegarde différée dans Firestore `routines`
+  const saveBtn = document.getElementById('save-routine-btn');
+  saveBtn?.addEventListener('click', async () => {
+    if (!selectedSlugs.length) {
+      showToast('Sélectionnez au moins un actif avant de sauvegarder.');
+      return;
+    }
+    const user = await ensureSignedIn();
+    if (!user) return;
+
+    const defaultName =
+      currentEval && currentEval.selectedActives.length
+        ? currentEval.selectedActives
+            .slice(0, 3)
+            .map((a) => a.name)
+            .join(' + ')
+        : 'Ma routine skincare';
+
+    try {
+      await addDoc(collection(db, 'routines'), {
+        ownerId: user.uid,
+        name: defaultName.slice(0, 100),
+        activeSlugs: selectedSlugs.slice(0, 12),
+        productNames: selectedProductNames.slice(0, 12),
+        skinType: 'Toutes peaux',
+        barrierScore: currentEval?.barrierScore ?? 80,
+        notes: `${currentEval?.overallMeta?.label || 'Compatible'}`.slice(0, 500),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Routine sauvegardée dans Ma Trousse.');
+    } catch (err) {
+      showToast('Impossible de sauvegarder la routine.');
+      handleFirestoreError(err, OperationType.CREATE, 'routines');
+    }
+  });
+
+  renderCheckerState();
+}
+
+// --- GÉNÉRATEUR DE FICHE PINTEREST / STORY (CANVAS PNG) ---
+
+let currentCardFormat = 'pinterest';
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text || '').split(' ');
+  let line = '';
+  let cy = y;
+  for (let i = 0; i < words.length; i += 1) {
+    const testLine = line + words[i] + ' ';
+    if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+      ctx.fillText(line.trim(), x, cy);
+      line = `${words[i]} `;
+      cy += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line.trim(), x, cy);
+  return cy + lineHeight;
+}
+
+function drawShareCard() {
+  const canvas = document.getElementById('share-card-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = currentCardFormat === 'story' ? 1080 : 1000;
+  const h = currentCardFormat === 'story' ? 1920 : 1500;
+  canvas.width = w;
+  canvas.height = h;
+
+  // Fond apothicaire lin
+  ctx.fillStyle = '#F7F4EE';
+  ctx.fillRect(0, 0, w, h);
+
+  // Bordure fine
+  ctx.strokeStyle = 'rgba(47, 74, 60, 0.24)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(48, 48, w - 96, h - 96);
+
+  // Sceau FC
+  ctx.fillStyle = '#2F4A3C';
+  ctx.beginPath();
+  ctx.arc(w / 2, 138, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FDFBF7';
+  ctx.font = '600 32px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('FC', w / 2, 150);
+
+  ctx.fillStyle = '#2F4A3C';
+  ctx.font = '600 22px system-ui, sans-serif';
+  ctx.fillText('FORMULE CLAIRE · MÉMO SKINCARE', w / 2, 224);
+
+  // Titre & verdict
+  let title = 'Ma routine skincare vérifiée';
+  let badge = 'Compatible';
+  let badgeBg = '#E3EAE5';
+  let badgeInk = '#22362C';
+  let morningLines = [];
+  let eveningLines = [];
+  let scoreText = '';
+
+  if (pageData.page === 'pair' && pageData.pair && Array.isArray(pageData.actives)) {
+    const [a, b] = pageData.actives;
+    title = `${a.name} + ${b.name}`;
+    badge = pageData.pair.label;
+    if (pageData.pair.status === 'eviter') {
+      badgeBg = '#F7E4E2';
+      badgeInk = '#94322B';
+    } else if (pageData.pair.status === 'espacer') {
+      badgeBg = '#F8ECD9';
+      badgeInk = '#9E581E';
+    } else if (pageData.pair.status === 'synergie') {
+      badgeBg = '#2F4A3C';
+      badgeInk = '#FFFFFF';
+    }
+    morningLines = [a.timing === 'matin' || a.timing === 'matin_soir' ? a.name : 'Nettoyant doux + SPF', b.timing === 'matin' ? b.name : 'Crème hydratante'].slice(0, 2);
+    eveningLines = [a.timing === 'soir' || a.timing === 'matin_soir' ? a.name : 'Crème céramides', b.timing === 'soir' ? b.name : 'Hydratation douce'].slice(0, 2);
+  } else if (currentEval) {
+    badge = currentEval.overallMeta.label;
+    scoreText = `Indice barrière cutanée : ${currentEval.barrierScore} / 100`;
+    if (currentEval.overallStatus === 'eviter') {
+      badgeBg = '#F7E4E2';
+      badgeInk = '#94322B';
+    } else if (currentEval.overallStatus === 'espacer') {
+      badgeBg = '#F8ECD9';
+      badgeInk = '#9E581E';
+    } else if (currentEval.overallStatus === 'synergie') {
+      badgeBg = '#2F4A3C';
+      badgeInk = '#FFFFFF';
+    }
+    morningLines = currentEval.morning.map((a) => a.name);
+    eveningLines = currentEval.evening.map((a) => a.name);
+  }
+
+  ctx.fillStyle = '#1C1F1D';
+  ctx.font = '500 58px Georgia, serif';
+  let y = wrapCanvasText(ctx, title, w / 2, 330, w - 160, 70);
+
+  // Pill verdict
+  const pillW = Math.min(w - 180, ctx.measureText(badge).width * 0.65 + 120);
+  ctx.fillStyle = badgeBg;
+  ctx.beginPath();
+  ctx.roundRect((w - pillW) / 2, y + 10, pillW, 64, 32);
+  ctx.fill();
+  ctx.fillStyle = badgeInk;
+  ctx.font = '700 28px system-ui, sans-serif';
+  ctx.fillText(badge, w / 2, y + 51);
+  y += 116;
+
+  if (scoreText) {
+    ctx.fillStyle = '#565D58';
+    ctx.font = '500 28px monospace';
+    ctx.fillText(scoreText, w / 2, y);
+    y += 66;
+  }
+
+  // Bloc Matin
+  ctx.textAlign = 'left';
+  const boxX = 96;
+  const boxW = w - 192;
+  ctx.fillStyle = '#FDFBF7';
+  ctx.beginPath();
+  ctx.roundRect(boxX, y, boxW, 290, 26);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(28, 31, 29, 0.1)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#2F4A3C';
+  ctx.font = '700 26px system-ui, sans-serif';
+  ctx.fillText('☀  ROUTINE MATIN', boxX + 36, y + 54);
+  ctx.fillStyle = '#1C1F1D';
+  ctx.font = '500 30px system-ui, sans-serif';
+  (morningLines.length ? morningLines : ['Nettoyant doux & crème', 'Protection solaire SPF 50+']).slice(0, 4).forEach((line, idx) => {
+    ctx.fillText(`${idx + 1}.  ${line}`, boxX + 36, y + 114 + idx * 46);
+  });
+
+  y += 330;
+
+  // Bloc Soir
+  ctx.fillStyle = '#FDFBF7';
+  ctx.beginPath();
+  ctx.roundRect(boxX, y, boxW, 290, 26);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#2F4A3C';
+  ctx.font = '700 26px system-ui, sans-serif';
+  ctx.fillText('☾  ROUTINE SOIR', boxX + 36, y + 54);
+  ctx.fillStyle = '#1C1F1D';
+  ctx.font = '500 30px system-ui, sans-serif';
+  (eveningLines.length ? eveningLines : ['Nettoyant doux', 'Crème hydratante aux céramides']).slice(0, 4).forEach((line, idx) => {
+    ctx.fillText(`${idx + 1}.  ${line}`, boxX + 36, y + 114 + idx * 46);
+  });
+
+  // Pied de carte
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#757C77';
+  ctx.font = '500 24px system-ui, sans-serif';
+  ctx.fillText('Vérifiez gratuitement vos actifs sur', w / 2, h - 135);
+  ctx.fillStyle = '#2F4A3C';
+  ctx.font = '600 32px Georgia, serif';
+  ctx.fillText('Formule Claire', w / 2, h - 92);
+}
+
+function initShareCardDialog() {
+  const openBtn = document.getElementById('open-share-card-btn');
+  const dialog = document.getElementById('share-card-dialog');
+  const dlBtn = document.getElementById('download-card-btn');
+  const copyBtn = document.getElementById('copy-routine-link-btn');
+  if (!dialog) return;
+
+  openBtn?.addEventListener('click', () => {
+    drawShareCard();
+    dialog.showModal();
+  });
+
+  dialog.querySelectorAll('[data-card-format]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentCardFormat = btn.getAttribute('data-card-format') || 'pinterest';
+      dialog.querySelectorAll('[data-card-format]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      drawShareCard();
+    });
+  });
+
+  dlBtn?.addEventListener('click', () => {
+    const canvas = document.getElementById('share-card-canvas');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `formule-claire-${currentCardFormat}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Fiche PNG téléchargée.');
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    let url = window.location.href;
+    if (pageData.page === 'home' && selectedSlugs.length) {
+      url = `${window.location.origin}/?actifs=${encodeURIComponent(selectedSlugs.join(','))}`;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Lien copié.');
+    } catch {
+      showToast('Copiez le lien depuis la barre d’adresse.');
+    }
+  });
+}
+
+// --- FILTRES & VOTES COMMUNAUTAIRES DUPES ---
+
+function initDupesInteractions() {
+  const filterBtns = document.querySelectorAll('[data-dupe-filter]');
+  const dupeCards = document.querySelectorAll('.dupe-card');
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-dupe-filter');
+      filterBtns.forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      dupeCards.forEach((card) => {
+        card.hidden = cat !== 'Toutes' && card.getAttribute('data-category') !== cat;
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-vote-btn]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.getAttribute('data-slug');
+      const verdict = btn.getAttribute('data-verdict');
+      const user = await ensureSignedIn();
+      if (!user) return;
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch(`/api/dupes/${encodeURIComponent(slug)}/vote`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ verdict }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Vote refusé.');
+          return;
+        }
+        const card = document.querySelector(`.dupe-card[data-dupe-slug="${CSS.escape(slug)}"]`);
+        if (card) {
+          const agreeBtn = card.querySelector('[data-verdict="agree"]');
+          const disagreeBtn = card.querySelector('[data-verdict="disagree"]');
+          if (agreeBtn) {
+            agreeBtn.textContent = `Vrai dupe (${data.agreeCount})`;
+            agreeBtn.classList.toggle('is-voted', data.verdict === 'agree');
+            agreeBtn.setAttribute('aria-pressed', data.verdict === 'agree' ? 'true' : 'false');
+          }
+          if (disagreeBtn) {
+            disagreeBtn.textContent = `Bof (${data.disagreeCount})`;
+            disagreeBtn.classList.toggle('is-voted', data.verdict === 'disagree');
+            disagreeBtn.setAttribute('aria-pressed', data.verdict === 'disagree' ? 'true' : 'false');
+          }
+          const summary = card.querySelector(`[data-vote-summary="${CSS.escape(slug)}"]`);
+          const total = (data.agreeCount || 0) + (data.disagreeCount || 0);
+          const pct = total > 0 ? Math.round(((data.agreeCount || 0) / total) * 100) : 100;
+          if (summary) {
+            const prefix = summary.textContent.split('·')[0].trim();
+            summary.textContent = `${prefix} · ${pct}% d’accord (${total} avis)`;
+          }
+        }
+        showToast('Merci pour votre avis.');
+      } catch {
+        showToast('Erreur réseau lors du vote.');
+      }
+    });
+  });
+}
+
+async function hydrateUserVotes(user) {
+  const voteButtons = document.querySelectorAll('[data-vote-btn]');
+  if (!voteButtons.length || !user) return;
+  try {
+    const q = query(collection(db, 'dupeVotes'), where('ownerId', '==', user.uid));
+    const snap = await getDocs(q);
+    snap.forEach((docSnap) => {
+      const v = docSnap.data();
+      const card = document.querySelector(`.dupe-card[data-dupe-slug="${CSS.escape(v.dupeId)}"]`);
+      if (!card) return;
+      card.querySelectorAll('[data-vote-btn]').forEach((b) => {
+        const match = b.getAttribute('data-verdict') === v.verdict;
+        b.classList.toggle('is-voted', match);
+        b.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'dupeVotes');
+  }
+}
+
+// --- PAGE MA TROUSSE ---
+
+async function loadTrousse(user) {
+  const signedOut = document.getElementById('trousse-signed-out');
+  const signedIn = document.getElementById('trousse-signed-in');
+  const listEl = document.getElementById('trousse-list');
+  const emptyEl = document.getElementById('trousse-empty');
+  if (!signedOut || !signedIn || !listEl) return;
+
+  if (!user) {
+    signedOut.hidden = false;
+    signedIn.hidden = true;
+    listEl.innerHTML = '';
+    return;
+  }
+
+  signedOut.hidden = true;
+  signedIn.hidden = false;
+
+  const activeMap = new Map((pageData.actives || []).map((a) => [a.slug, a]));
+  try {
+    const q = query(collection(db, 'routines'), where('ownerId', '==', user.uid));
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      listEl.innerHTML = '';
+      if (emptyEl) emptyEl.hidden = false;
+      return;
+    }
+    if (emptyEl) emptyEl.hidden = true;
+
+    const rows = [];
+    snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
+    listEl.innerHTML = rows
+      .map((r) => {
+        const slugs = Array.isArray(r.activeSlugs) ? r.activeSlugs : [];
+        const names = slugs.map((s) => activeMap.get(s)?.name || s).join(', ');
+        return `<article class="surface">
+          <div class="dupe-top">
+            <span class="card-kicker">Score barrière</span>
+            <span class="saving-badge">${escapeText(r.barrierScore)}/100</span>
+          </div>
+          <h3 style="margin-top:8px">${escapeText(r.name)}</h3>
+          <p class="pair-result-body">${escapeText(names)}</p>
+          <p class="pair-result-body" style="margin-top:4px"><em>${escapeText(r.notes || '')}</em></p>
+          <div class="btn-row">
+            <a href="/?actifs=${encodeURIComponent(slugs.join(','))}" class="btn-primary">Ouvrir</a>
+            <button type="button" class="btn-danger" data-delete-routine="${escapeText(r.id)}">Supprimer</button>
+          </div>
+        </article>`;
+      })
+      .join('');
+
+    listEl.querySelectorAll('[data-delete-routine]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-delete-routine');
+        try {
+          await deleteDoc(doc(db, 'routines', id));
+          showToast('Routine supprimée.');
+          await loadTrousse(user);
+        } catch (err) {
+          showToast('Suppression impossible.');
+          handleFirestoreError(err, OperationType.DELETE, `routines/${id}`);
+        }
+      });
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'routines');
+  }
+}
+
+document.getElementById('trousse-signin-btn')?.addEventListener('click', ensureSignedIn);
+document.getElementById('trousse-signout-btn')?.addEventListener('click', async () => {
+  await signOut(auth);
+  showToast('Vous êtes déconnecté.');
+});
+
+// --- PANNEAU ADMIN MOBILE ---
+
+async function loadAdmin(user) {
+  const gate = document.getElementById('admin-gate');
+  const gateErr = document.getElementById('admin-gate-error');
+  const panel = document.getElementById('admin-panel');
+  if (!gate || !panel) return;
+
+  if (!user) {
+    gate.hidden = false;
+    panel.hidden = true;
+    if (gateErr) gateErr.hidden = true;
+    return;
+  }
+
+  if (user.email !== ADMIN_EMAIL) {
+    gate.hidden = false;
+    panel.hidden = true;
+    if (gateErr) {
+      gateErr.textContent = 'Ce compte Google n’est pas autorisé à accéder à l’espace éditeur.';
+      gateErr.hidden = false;
+    }
+    return;
+  }
+
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch('/api/admin/overview', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      throw new Error('Refusé');
+    }
+    const data = await res.json();
+    gate.hidden = true;
+    panel.hidden = false;
+
+    const affForm = document.getElementById('admin-affiliate-form');
+    if (affForm && data.affiliate) {
+      affForm.amazonTag.value = data.affiliate.amazonTag || '';
+      affForm.awinPublisherId.value = data.affiliate.awinPublisherId || '';
+      affForm.sephoraMerchantId.value = data.affiliate.sephoraMerchantId || '6964';
+      affForm.nocibeMerchantId.value = data.affiliate.nocibeMerchantId || '';
+      affForm.disclosureNote.value = data.affiliate.disclosureNote || '';
+    }
+
+    const tbody = document.getElementById('admin-dupes-tbody');
+    if (tbody) {
+      tbody.innerHTML = (data.dupes || [])
+        .map(
+          (d) => `<tr>
+            <td><strong>${escapeText(d.dupeBrand)}</strong> ${escapeText(d.dupeName)}<br><small style="color:#757c77">vs ${escapeText(d.originalBrand)}</small></td>
+            <td class="mono">${d.clickCount || 0}</td>
+            <td class="mono">${d.agreeCount || 0} / ${d.disagreeCount || 0}</td>
+            <td><button type="button" class="btn-danger" data-admin-del="${escapeText(d.slug)}">Suppr.</button></td>
+          </tr>`
+        )
+        .join('');
+
+      tbody.querySelectorAll('[data-admin-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const slug = btn.getAttribute('data-admin-del');
+          const tok = await user.getIdToken();
+          const delRes = await fetch(`/api/admin/dupes/${encodeURIComponent(slug)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${tok}` },
+          });
+          if (delRes.ok) {
+            showToast('Dupe supprimé.');
+            loadAdmin(user);
+          }
+        });
+      });
+    }
+  } catch {
+    if (gateErr) {
+      gateErr.textContent = 'Impossible de charger les données éditeur.';
+      gateErr.hidden = false;
+    }
+  }
+}
+
+document.getElementById('admin-signin-btn')?.addEventListener('click', ensureSignedIn);
+
+document.getElementById('admin-affiliate-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const user = auth.currentUser;
+  if (!user) return;
+  const form = e.currentTarget;
+  const payload = {
+    amazonTag: form.amazonTag.value,
+    awinPublisherId: form.awinPublisherId.value,
+    sephoraMerchantId: form.sephoraMerchantId.value,
+    nocibeMerchantId: form.nocibeMerchantId.value,
+    disclosureNote: form.disclosureNote.value,
+  };
+  const token = await user.getIdToken();
+  const res = await fetch('/api/admin/affiliate', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  showToast(res.ok ? 'Configuration d’affiliation enregistrée.' : 'Erreur lors de l’enregistrement.');
+});
+
+document.getElementById('admin-dupe-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const user = auth.currentUser;
+  if (!user) return;
+  const form = e.currentTarget;
+  const payload = Object.fromEntries(new FormData(form).entries());
+  payload.originalPrice = Number(payload.originalPrice);
+  payload.originalVolumeMl = Number(payload.originalVolumeMl);
+  payload.dupePrice = Number(payload.dupePrice);
+  payload.dupeVolumeMl = Number(payload.dupeVolumeMl);
+  payload.similarityScore = Number(payload.similarityScore);
+  const token = await user.getIdToken();
+  const res = await fetch('/api/admin/dupes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    showToast('Dupe publié.');
+    form.reset();
+    loadAdmin(user);
+  } else {
+    const err = await res.json().catch(() => ({}));
+    showToast(err.error || 'Publication impossible.');
+  }
+});
+
+// --- BOOTSTRAP ---
+
+initChecker();
+initShareCardDialog();
+initDupesInteractions();
+
+onAuthStateChanged(auth, (user) => {
+  if (authHeaderBtn) {
+    if (user) {
+      authHeaderBtn.textContent = user.displayName ? user.displayName.split(' ')[0] : 'Ma Trousse';
+      authHeaderBtn.classList.add('is-signed-in');
+    } else {
+      authHeaderBtn.textContent = 'Connexion';
+      authHeaderBtn.classList.remove('is-signed-in');
+    }
+  }
+  if (user) {
+    hydrateUserVotes(user).catch(() => {});
+  }
+  if (pageData.page === 'trousse') {
+    loadTrousse(user).catch(() => {});
+  }
+  if (pageData.page === 'admin') {
+    loadAdmin(user).catch(() => {});
+  }
+});
+
+// Re-export utilitaire au cas où
+window.__fcPairSlug = makePairSlug;

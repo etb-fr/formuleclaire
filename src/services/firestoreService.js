@@ -1,0 +1,452 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { initializeApp, getApps, applicationDefault } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { SEED_ACTIVES } from '../data/seedActives.js';
+import { SEED_DUPES } from '../data/seedDupes.js';
+
+export const ADMIN_EMAIL = 'etienne.biville@gmail.com';
+
+const configPath = path.resolve('firebase-applet-config.json');
+let firebaseConfig = { projectId: process.env.GOOGLE_CLOUD_PROJECT || 'eco-effort-dtpdm', firestoreDatabaseId: 'formuleclaire-db' };
+if (fs.existsSync(configPath)) {
+  try {
+    firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch (err) {
+    console.warn('Impossible de lire firebase-applet-config.json:', err.message);
+  }
+}
+
+export function getFirebaseConfig() {
+  return firebaseConfig;
+}
+
+let dbInstance = null;
+let authInstance = null;
+
+function ensureAdmin() {
+  if (!getApps().length) {
+    const appOptions = { projectId: firebaseConfig.projectId };
+    if (process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.K_SERVICE) {
+      appOptions.credential = applicationDefault();
+    }
+    try {
+      initializeApp(appOptions);
+    } catch {
+      initializeApp({ projectId: firebaseConfig.projectId });
+    }
+  }
+  if (!dbInstance) {
+    dbInstance = getFirestore(firebaseConfig.firestoreDatabaseId || 'formuleclaire-db');
+  }
+  if (!authInstance) {
+    authInstance = getAuth();
+  }
+  return { db: dbInstance, auth: authInstance };
+}
+
+export function getAdminDb() {
+  return ensureAdmin().db;
+}
+
+export function getAdminAuth() {
+  return ensureAdmin().auth;
+}
+
+// Cache mémoire TTL 60s pour des réponses SSR ultra-rapides
+const CACHE_TTL_MS = 60_000;
+const cache = {
+  actives: { data: null, ts: 0 },
+  dupes: { data: null, ts: 0 },
+  affiliate: { data: null, ts: 0 },
+};
+
+let seedPromise = null;
+
+export function invalidateCache(key) {
+  if (key && cache[key]) {
+    cache[key].ts = 0;
+  } else {
+    cache.actives.ts = 0;
+    cache.dupes.ts = 0;
+    cache.affiliate.ts = 0;
+  }
+}
+
+const DEFAULT_AFFILIATE = {
+  amazonTag: '',
+  awinPublisherId: '',
+  sephoraMerchantId: '6964',
+  nocibeMerchantId: '',
+  disclosureNote:
+    'Certains liens vers les boutiques partenaires sont affiliés : Formule Claire peut percevoir une petite commission sans coût supplémentaire pour vous.',
+};
+
+function sanitizeUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (s.startsWith('https://') || s.startsWith('http://')) return s.slice(0, 2048);
+  return '';
+}
+
+function normalizeActiveDoc(id, data) {
+  return {
+    id,
+    slug: String(data.slug || id),
+    name: String(data.name || ''),
+    inci: String(data.inci || ''),
+    family: String(data.family || 'Autres'),
+    isTrend2027: Boolean(data.isTrend2027),
+    shortBenefit: String(data.shortBenefit || ''),
+    description: String(data.description || ''),
+    concerns: Array.isArray(data.concerns) ? data.concerns.map(String) : [],
+    idealConcentration: String(data.idealConcentration || ''),
+    timing: ['matin', 'soir', 'matin_soir'].includes(data.timing) ? data.timing : 'matin_soir',
+    layerOrder: Number.isFinite(Number(data.layerOrder)) ? Number(data.layerOrder) : 4,
+    irritationWeight: Number.isFinite(Number(data.irritationWeight)) ? Number(data.irritationWeight) : 0,
+    photosensitizing: Boolean(data.photosensitizing),
+    tips: String(data.tips || ''),
+  };
+}
+
+function normalizeDupeDoc(id, data) {
+  return {
+    id,
+    slug: String(data.slug || id),
+    activeSlug: String(data.activeSlug || ''),
+    category: String(data.category || 'Soin'),
+    originalBrand: String(data.originalBrand || ''),
+    originalName: String(data.originalName || ''),
+    originalPrice: Number(data.originalPrice) || 0,
+    originalVolumeMl: Number(data.originalVolumeMl) || 30,
+    dupeBrand: String(data.dupeBrand || ''),
+    dupeName: String(data.dupeName || ''),
+    dupePrice: Number(data.dupePrice) || 0,
+    dupeVolumeMl: Number(data.dupeVolumeMl) || 30,
+    similarityScore: Math.min(100, Math.max(0, Number(data.similarityScore) || 80)),
+    summary: String(data.summary || ''),
+    keyDifferences: String(data.keyDifferences || ''),
+    amazonUrl: sanitizeUrl(data.amazonUrl),
+    sephoraUrl: sanitizeUrl(data.sephoraUrl),
+    nocibeUrl: sanitizeUrl(data.nocibeUrl),
+    agreeCount: Math.max(0, Math.round(Number(data.agreeCount) || 0)),
+    disagreeCount: Math.max(0, Math.round(Number(data.disagreeCount) || 0)),
+    clickCount: Math.max(0, Math.round(Number(data.clickCount) || 0)),
+  };
+}
+
+export async function ensureSeeded() {
+  if (seedPromise) return seedPromise;
+  seedPromise = (async () => {
+    try {
+      const db = getAdminDb();
+
+      const activesSnap = await db.collection('actives').limit(1).get();
+      if (activesSnap.empty) {
+        const batch = db.batch();
+        const now = FieldValue.serverTimestamp();
+        for (const item of SEED_ACTIVES) {
+          batch.set(db.collection('actives').doc(item.slug), {
+            ...item,
+            updatedAt: now,
+          });
+        }
+        await batch.commit();
+        console.log(`Seeded ${SEED_ACTIVES.length} actives in Firestore.`);
+      }
+
+      const dupesSnap = await db.collection('dupes').limit(1).get();
+      if (dupesSnap.empty) {
+        const batch = db.batch();
+        const now = FieldValue.serverTimestamp();
+        for (const item of SEED_DUPES) {
+          batch.set(db.collection('dupes').doc(item.slug), {
+            ...item,
+            updatedAt: now,
+          });
+        }
+        await batch.commit();
+        console.log(`Seeded ${SEED_DUPES.length} dupes in Firestore.`);
+      }
+
+      const affRef = db.collection('affiliateConfig').doc('settings');
+      const affSnap = await affRef.get();
+      if (!affSnap.exists) {
+        await affRef.set({
+          ...DEFAULT_AFFILIATE,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        console.log('Seeded affiliateConfig/settings in Firestore.');
+      }
+    } catch (err) {
+      console.error('Firestore seed warning (fallback lecture mémoire actif):', err.message);
+    } finally {
+      seedPromise = null;
+    }
+  })();
+  return seedPromise;
+}
+
+export async function getActives() {
+  const now = Date.now();
+  if (cache.actives.data && now - cache.actives.ts < CACHE_TTL_MS) {
+    return cache.actives.data;
+  }
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection('actives').get();
+    if (!snap.empty) {
+      const list = snap.docs
+        .map((d) => normalizeActiveDoc(d.id, d.data()))
+        .sort((a, b) => a.layerOrder - b.layerOrder || a.name.localeCompare(b.name, 'fr'));
+      cache.actives = { data: list, ts: now };
+      return list;
+    }
+  } catch (err) {
+    console.warn('Lecture Firestore actives échouée:', err.message);
+  }
+  const fallback = SEED_ACTIVES.map((a) => normalizeActiveDoc(a.slug, a));
+  cache.actives = { data: fallback, ts: now };
+  return fallback;
+}
+
+export async function getDupes() {
+  const now = Date.now();
+  if (cache.dupes.data && now - cache.dupes.ts < CACHE_TTL_MS) {
+    return cache.dupes.data;
+  }
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection('dupes').get();
+    if (!snap.empty) {
+      const list = snap.docs
+        .map((d) => normalizeDupeDoc(d.id, d.data()))
+        .sort((a, b) => (b.agreeCount + b.disagreeCount) - (a.agreeCount + a.disagreeCount));
+      cache.dupes = { data: list, ts: now };
+      return list;
+    }
+  } catch (err) {
+    console.warn('Lecture Firestore dupes échouée:', err.message);
+  }
+  const fallback = SEED_DUPES.map((d) => normalizeDupeDoc(d.slug, d));
+  cache.dupes = { data: fallback, ts: now };
+  return fallback;
+}
+
+export async function getAffiliateConfig() {
+  const now = Date.now();
+  if (cache.affiliate.data && now - cache.affiliate.ts < CACHE_TTL_MS) {
+    return cache.affiliate.data;
+  }
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection('affiliateConfig').doc('settings').get();
+    if (snap.exists) {
+      const d = snap.data();
+      const cfg = {
+        amazonTag: String(d.amazonTag || ''),
+        awinPublisherId: String(d.awinPublisherId || ''),
+        sephoraMerchantId: String(d.sephoraMerchantId || '6964'),
+        nocibeMerchantId: String(d.nocibeMerchantId || ''),
+        disclosureNote: String(d.disclosureNote || DEFAULT_AFFILIATE.disclosureNote),
+      };
+      cache.affiliate = { data: cfg, ts: now };
+      return cfg;
+    }
+  } catch (err) {
+    console.warn('Lecture Firestore affiliateConfig échouée:', err.message);
+  }
+  cache.affiliate = { data: { ...DEFAULT_AFFILIATE }, ts: now };
+  return { ...DEFAULT_AFFILIATE };
+}
+
+export function decorateAffiliateUrl(rawUrl, merchant, config) {
+  const safe = sanitizeUrl(rawUrl);
+  if (!safe) return '';
+
+  try {
+    if (merchant === 'amazon' && config.amazonTag) {
+      const u = new URL(safe);
+      if (u.hostname.includes('amazon.')) {
+        u.searchParams.set('tag', config.amazonTag);
+        return u.toString();
+      }
+    }
+    if (merchant === 'sephora' && config.awinPublisherId && config.sephoraMerchantId) {
+      return `https://www.awin1.com/cread.php?awinmid=${encodeURIComponent(config.sephoraMerchantId)}&awinaffid=${encodeURIComponent(config.awinPublisherId)}&ued=${encodeURIComponent(safe)}`;
+    }
+    if (merchant === 'nocibe' && config.awinPublisherId && config.nocibeMerchantId) {
+      return `https://www.awin1.com/cread.php?awinmid=${encodeURIComponent(config.nocibeMerchantId)}&awinaffid=${encodeURIComponent(config.awinPublisherId)}&ued=${encodeURIComponent(safe)}`;
+    }
+  } catch {
+    return safe;
+  }
+  return safe;
+}
+
+export async function recordDupeClick(dupeId) {
+  try {
+    const db = getAdminDb();
+    const ref = db.collection('dupes').doc(dupeId);
+    await ref.update({
+      clickCount: FieldValue.increment(1),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    invalidateCache('dupes');
+  } catch (err) {
+    console.warn('Incrément clickCount ignoré:', err.message);
+  }
+}
+
+export async function submitDupeVote(uid, dupeId, verdict) {
+  const db = getAdminDb();
+  const dupeRef = db.collection('dupes').doc(dupeId);
+  const voteId = `${uid}_${dupeId}`;
+  const voteRef = db.collection('dupeVotes').doc(voteId);
+
+  const result = await db.runTransaction(async (tx) => {
+    const dupeSnap = await tx.get(dupeRef);
+    if (!dupeSnap.exists) {
+      const notFound = new Error('Dupe introuvable');
+      notFound.statusCode = 404;
+      throw notFound;
+    }
+    const voteSnap = await tx.get(voteRef);
+    const dupeData = dupeSnap.data();
+    let agreeCount = Math.max(0, Number(dupeData.agreeCount) || 0);
+    let disagreeCount = Math.max(0, Number(dupeData.disagreeCount) || 0);
+    const prevVerdict = voteSnap.exists ? voteSnap.data().verdict : null;
+
+    if (prevVerdict === verdict) {
+      return { agreeCount, disagreeCount, verdict };
+    }
+
+    if (prevVerdict === 'agree') agreeCount = Math.max(0, agreeCount - 1);
+    if (prevVerdict === 'disagree') disagreeCount = Math.max(0, disagreeCount - 1);
+
+    if (verdict === 'agree') agreeCount += 1;
+    else disagreeCount += 1;
+
+    tx.set(voteRef, {
+      ownerId: uid,
+      dupeId,
+      verdict,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    tx.update(dupeRef, {
+      agreeCount,
+      disagreeCount,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    return { agreeCount, disagreeCount, verdict };
+  });
+
+  invalidateCache('dupes');
+  return result;
+}
+
+export async function upsertDupe(payload) {
+  const slug = String(payload.slug || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100);
+
+  if (!slug || !payload.originalName || !payload.dupeName || !payload.activeSlug) {
+    const err = new Error('Champs requis manquants (slug, actif, produit original, dupe).');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const db = getAdminDb();
+  const ref = db.collection('dupes').doc(slug);
+  const existing = await ref.get();
+  const prev = existing.exists ? existing.data() : {};
+
+  const docData = {
+    slug,
+    activeSlug: String(payload.activeSlug).slice(0, 60),
+    category: String(payload.category || 'Soin').slice(0, 60),
+    originalBrand: String(payload.originalBrand || '').slice(0, 80),
+    originalName: String(payload.originalName || '').slice(0, 140),
+    originalPrice: Math.max(0.1, Math.min(2000, Number(payload.originalPrice) || 1)),
+    originalVolumeMl: Math.max(1, Math.min(1000, Number(payload.originalVolumeMl) || 30)),
+    dupeBrand: String(payload.dupeBrand || '').slice(0, 80),
+    dupeName: String(payload.dupeName || '').slice(0, 140),
+    dupePrice: Math.max(0.1, Math.min(2000, Number(payload.dupePrice) || 1)),
+    dupeVolumeMl: Math.max(1, Math.min(1000, Number(payload.dupeVolumeMl) || 30)),
+    similarityScore: Math.max(0, Math.min(100, Math.round(Number(payload.similarityScore) || 80))),
+    summary: String(payload.summary || '').slice(0, 1200),
+    keyDifferences: String(payload.keyDifferences || '').slice(0, 800),
+    amazonUrl: sanitizeUrl(payload.amazonUrl),
+    sephoraUrl: sanitizeUrl(payload.sephoraUrl),
+    nocibeUrl: sanitizeUrl(payload.nocibeUrl),
+    agreeCount: existing.exists ? Math.max(0, Number(prev.agreeCount) || 0) : 0,
+    disagreeCount: existing.exists ? Math.max(0, Number(prev.disagreeCount) || 0) : 0,
+    clickCount: existing.exists ? Math.max(0, Number(prev.clickCount) || 0) : 0,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  await ref.set(docData);
+  invalidateCache('dupes');
+  return normalizeDupeDoc(slug, docData);
+}
+
+export async function deleteDupe(slug) {
+  const db = getAdminDb();
+  await db.collection('dupes').doc(slug).delete();
+  invalidateCache('dupes');
+}
+
+export async function updateActive(slug, payload) {
+  const db = getAdminDb();
+  const ref = db.collection('actives').doc(slug);
+  const existing = await ref.get();
+  if (!existing.exists) {
+    const err = new Error('Actif introuvable.');
+    err.statusCode = 404;
+    throw err;
+  }
+  const prev = existing.data();
+  const updated = {
+    slug: prev.slug,
+    name: String(payload.name ?? prev.name).slice(0, 100),
+    inci: String(payload.inci ?? prev.inci).slice(0, 160),
+    family: String(payload.family ?? prev.family).slice(0, 60),
+    isTrend2027: typeof payload.isTrend2027 === 'boolean' ? payload.isTrend2027 : Boolean(prev.isTrend2027),
+    shortBenefit: String(payload.shortBenefit ?? prev.shortBenefit).slice(0, 240),
+    description: String(payload.description ?? prev.description).slice(0, 2000),
+    concerns: Array.isArray(prev.concerns) ? prev.concerns.slice(0, 10) : [],
+    idealConcentration: String(payload.idealConcentration ?? prev.idealConcentration).slice(0, 80),
+    timing: ['matin', 'soir', 'matin_soir'].includes(payload.timing) ? payload.timing : prev.timing,
+    layerOrder: Number.isFinite(Number(payload.layerOrder)) ? Math.min(10, Math.max(1, Number(payload.layerOrder))) : prev.layerOrder,
+    irritationWeight: Number.isFinite(Number(payload.irritationWeight)) ? Math.min(4, Math.max(0, Number(payload.irritationWeight))) : prev.irritationWeight,
+    photosensitizing: typeof payload.photosensitizing === 'boolean' ? payload.photosensitizing : Boolean(prev.photosensitizing),
+    tips: String(payload.tips ?? prev.tips).slice(0, 1000),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  await ref.set(updated);
+  invalidateCache('actives');
+  return normalizeActiveDoc(slug, updated);
+}
+
+export async function updateAffiliateConfig(payload) {
+  const db = getAdminDb();
+  const ref = db.collection('affiliateConfig').doc('settings');
+  const next = {
+    amazonTag: String(payload.amazonTag || '').trim().slice(0, 64),
+    awinPublisherId: String(payload.awinPublisherId || '').trim().slice(0, 64),
+    sephoraMerchantId: String(payload.sephoraMerchantId || '').trim().slice(0, 64),
+    nocibeMerchantId: String(payload.nocibeMerchantId || '').trim().slice(0, 64),
+    disclosureNote: String(payload.disclosureNote || DEFAULT_AFFILIATE.disclosureNote).trim().slice(0, 300),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  await ref.set(next);
+  invalidateCache('affiliate');
+  return next;
+}

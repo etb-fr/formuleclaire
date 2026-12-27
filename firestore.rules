@@ -1,0 +1,207 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - actives/{activeId}: slug, name, inci, family, isTrend2027 (bool), shortBenefit, description, concerns (list <= 10), idealConcentration, timing ('matin'|'soir'|'matin_soir'), layerOrder (number 1..10), irritationWeight (number 0..4), photosensitizing (bool), tips, updatedAt (timestamp)
+// - dupes/{dupeId}: slug, activeSlug, category, originalBrand, originalName, originalPrice (>0), originalVolumeMl (>0), dupeBrand, dupeName, dupePrice (>0), dupeVolumeMl (>0), similarityScore (0..100), summary, keyDifferences, amazonUrl, sephoraUrl, nocibeUrl, agreeCount (>=0), disagreeCount (>=0), clickCount (>=0), updatedAt (timestamp)
+// - dupeVotes/{voteId}: ownerId, dupeId, verdict ('agree'|'disagree'), updatedAt (timestamp) — written strictly by Admin SDK
+// - routines/{routineId}: ownerId (immutable), name (1..100), activeSlugs (list <= 12), productNames (list <= 12), skinType, barrierScore (0..100), notes, createdAt (immutable timestamp), updatedAt (timestamp)
+// - affiliateConfig/{configId}: amazonTag, awinPublisherId, sephoraMerchantId, nocibeMerchantId, disclosureNote, updatedAt (timestamp)
+//
+// Access Matrix:
+// - actives: get/list: authenticated; create/update/delete: admin only (isAdmin)
+// - dupes: get/list: authenticated; create/update/delete: admin only (isAdmin)
+// - dupeVotes: get/list: owner only (resource.data.ownerId == request.auth.uid); write: false (server Admin SDK transactions only)
+// - routines: get/list/delete: owner only; create: owner only with valid schema and ownerId == request.auth.uid; update: owner only with immutable ownerId & createdAt
+// - affiliateConfig: get/list/create/update: admin only; delete: false
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'etienne.biville@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isOptionalHttpUrl(val) {
+      return val is string
+        && val.size() <= 2048
+        && (val == '' || val.matches("^https://.*") || val.matches("^http://.*"));
+    }
+
+    function isSlug(val, maxLen) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= maxLen
+        && val.matches("^[a-z0-9-]+$");
+    }
+
+    function isValidActive(data) {
+      return hasRequiredFields([
+          'slug', 'name', 'inci', 'family', 'isTrend2027',
+          'shortBenefit', 'description', 'concerns', 'idealConcentration',
+          'timing', 'layerOrder', 'irritationWeight', 'photosensitizing',
+          'tips', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'slug', 'name', 'inci', 'family', 'isTrend2027',
+          'shortBenefit', 'description', 'concerns', 'idealConcentration',
+          'timing', 'layerOrder', 'irritationWeight', 'photosensitizing',
+          'tips', 'updatedAt'
+        ])
+        && isSlug(data.slug, 60)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.inci is string && data.inci.size() <= 160
+        && data.family is string && data.family.size() >= 1 && data.family.size() <= 60
+        && data.isTrend2027 is bool
+        && data.shortBenefit is string && data.shortBenefit.size() <= 240
+        && data.description is string && data.description.size() <= 2000
+        && data.concerns is list && data.concerns.size() <= 10
+        && data.idealConcentration is string && data.idealConcentration.size() <= 80
+        && data.timing in ['matin', 'soir', 'matin_soir']
+        && data.layerOrder is number && data.layerOrder >= 1 && data.layerOrder <= 10
+        && data.irritationWeight is number && data.irritationWeight >= 0 && data.irritationWeight <= 4
+        && data.photosensitizing is bool
+        && data.tips is string && data.tips.size() <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDupe(data) {
+      return hasRequiredFields([
+          'slug', 'activeSlug', 'category',
+          'originalBrand', 'originalName', 'originalPrice', 'originalVolumeMl',
+          'dupeBrand', 'dupeName', 'dupePrice', 'dupeVolumeMl',
+          'similarityScore', 'summary', 'keyDifferences',
+          'amazonUrl', 'sephoraUrl', 'nocibeUrl',
+          'agreeCount', 'disagreeCount', 'clickCount', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'slug', 'activeSlug', 'category',
+          'originalBrand', 'originalName', 'originalPrice', 'originalVolumeMl',
+          'dupeBrand', 'dupeName', 'dupePrice', 'dupeVolumeMl',
+          'similarityScore', 'summary', 'keyDifferences',
+          'amazonUrl', 'sephoraUrl', 'nocibeUrl',
+          'agreeCount', 'disagreeCount', 'clickCount', 'updatedAt'
+        ])
+        && isSlug(data.slug, 100)
+        && isSlug(data.activeSlug, 60)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.originalBrand is string && data.originalBrand.size() <= 80
+        && data.originalName is string && data.originalName.size() >= 1 && data.originalName.size() <= 140
+        && data.originalPrice is number && data.originalPrice > 0 && data.originalPrice <= 2000
+        && data.originalVolumeMl is number && data.originalVolumeMl > 0 && data.originalVolumeMl <= 1000
+        && data.dupeBrand is string && data.dupeBrand.size() <= 80
+        && data.dupeName is string && data.dupeName.size() >= 1 && data.dupeName.size() <= 140
+        && data.dupePrice is number && data.dupePrice > 0 && data.dupePrice <= 2000
+        && data.dupeVolumeMl is number && data.dupeVolumeMl > 0 && data.dupeVolumeMl <= 1000
+        && data.similarityScore is number && data.similarityScore >= 0 && data.similarityScore <= 100
+        && data.summary is string && data.summary.size() <= 1200
+        && data.keyDifferences is string && data.keyDifferences.size() <= 800
+        && isOptionalHttpUrl(data.amazonUrl)
+        && isOptionalHttpUrl(data.sephoraUrl)
+        && isOptionalHttpUrl(data.nocibeUrl)
+        && data.agreeCount is number && data.agreeCount >= 0
+        && data.disagreeCount is number && data.disagreeCount >= 0
+        && data.clickCount is number && data.clickCount >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutine(data) {
+      return hasRequiredFields([
+          'ownerId', 'name', 'activeSlugs', 'productNames',
+          'skinType', 'barrierScore', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'name', 'activeSlugs', 'productNames',
+          'skinType', 'barrierScore', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.activeSlugs is list && data.activeSlugs.size() <= 12
+        && data.productNames is list && data.productNames.size() <= 12
+        && data.skinType is string && data.skinType.size() <= 40
+        && data.barrierScore is number && data.barrierScore >= 0 && data.barrierScore <= 100
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAffiliateConfig(data) {
+      return hasRequiredFields([
+          'amazonTag', 'awinPublisherId', 'sephoraMerchantId',
+          'nocibeMerchantId', 'disclosureNote', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'amazonTag', 'awinPublisherId', 'sephoraMerchantId',
+          'nocibeMerchantId', 'disclosureNote', 'updatedAt'
+        ])
+        && data.amazonTag is string && data.amazonTag.size() <= 64
+        && data.awinPublisherId is string && data.awinPublisherId.size() <= 64
+        && data.sephoraMerchantId is string && data.sephoraMerchantId.size() <= 64
+        && data.nocibeMerchantId is string && data.nocibeMerchantId.size() <= 64
+        && data.disclosureNote is string && data.disclosureNote.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    match /actives/{activeId} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidActive(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /dupes/{dupeId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAdmin()
+        && isValidDupe(request.resource.data)
+        && request.resource.data.agreeCount == 0
+        && request.resource.data.disagreeCount == 0
+        && request.resource.data.clickCount == 0;
+      allow update: if isAdmin()
+        && isValidDupe(request.resource.data)
+        && areImmutableFieldsUnchanged(['agreeCount', 'disagreeCount', 'clickCount']);
+      allow delete: if isAdmin();
+    }
+
+    match /dupeVotes/{voteId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /routines/{routineId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidRoutine(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidRoutine(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /affiliateConfig/{configId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidAffiliateConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
