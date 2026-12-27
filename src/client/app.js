@@ -645,65 +645,261 @@ function initChecker() {
   renderCheckerState();
 }
 
-// --- GÉNÉRATEUR DE FICHE PINTEREST / STORY (CANVAS PNG) ---
+// --- GÉNÉRATEUR DE FICHE PINTEREST / STORY (CANVAS PNG ÉDITORIAL) ---
 
 let currentCardFormat = 'pinterest';
+let currentCardStyle = 'editorial';
+let drawSeq = 0;
+const pinBgCache = new Map();
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = String(text || '').split(' ');
+const FONT_SERIF = "'Fraunces', Georgia, serif";
+const FONT_SANS = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+const FONT_MONO = "'JetBrains Mono', ui-monospace, monospace";
+
+function loadPinImage(url) {
+  if (pinBgCache.has(url)) return pinBgCache.get(url);
+  const promise = new Promise((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const timer = setTimeout(() => done(null), 3000);
+    img.onload = () => {
+      clearTimeout(timer);
+      done(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      done(null);
+    };
+    img.src = url;
+  });
+  pinBgCache.set(url, promise);
+  return promise;
+}
+
+function drawCoverImage(ctx, img, w, h) {
+  const ir = img.naturalWidth / img.naturalHeight;
+  const cr = w / h;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+  if (ir > cr) {
+    sw = img.naturalHeight * cr;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / cr;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+}
+
+function drawTrackedText(ctx, text, cx, y, tracking = 4) {
+  const chars = Array.from(String(text || ''));
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const totalW = widths.reduce((sum, cw) => sum + cw, 0) + Math.max(0, chars.length - 1) * tracking;
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = 'left';
+  let x = cx - totalW / 2;
+  chars.forEach((ch, idx) => {
+    ctx.fillText(ch, x, y);
+    x += widths[idx] + tracking;
+  });
+  ctx.textAlign = prevAlign;
+}
+
+function drawStrikethroughText(ctx, text, x, y, color, lineW = 2.5) {
+  const m = ctx.measureText(text);
+  ctx.fillText(text, x, y);
+  let left = x;
+  if (ctx.textAlign === 'right') left = x - m.width;
+  else if (ctx.textAlign === 'center') left = x - m.width / 2;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineW;
+  ctx.beginPath();
+  ctx.moveTo(left - 2, y - 9);
+  ctx.lineTo(left + m.width + 2, y - 14);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
   let line = '';
   let cy = y;
+  let lineCount = 0;
   for (let i = 0; i < words.length; i += 1) {
-    const testLine = line + words[i] + ' ';
-    if (ctx.measureText(testLine).width > maxWidth && i > 0) {
-      ctx.fillText(line.trim(), x, cy);
-      line = `${words[i]} `;
+    const testLine = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      lineCount += 1;
+      if (lineCount >= maxLines) {
+        let trimmed = line;
+        while (ctx.measureText(`${trimmed}…`).width > maxWidth && trimmed.length > 3) {
+          trimmed = trimmed.slice(0, -1).trim();
+        }
+        ctx.fillText(`${trimmed}…`, x, cy);
+        return cy + lineHeight;
+      }
+      ctx.fillText(line, x, cy);
+      line = words[i];
       cy += lineHeight;
     } else {
       line = testLine;
     }
   }
-  ctx.fillText(line.trim(), x, cy);
-  return cy + lineHeight;
+  if (line) {
+    ctx.fillText(line, x, cy);
+    cy += lineHeight;
+  }
+  return cy;
 }
 
-function drawShareCard() {
+function drawGlassPanel(ctx, x, y, w, h, r, fill = 'rgba(253, 251, 247, 0.90)', stroke = 'rgba(47, 74, 60, 0.16)') {
+  ctx.save();
+  ctx.shadowColor = 'rgba(28, 31, 29, 0.13)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 16;
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBrandHeader(ctx, w, topY, kickerText) {
+  const cx = w / 2;
+  // Sceau circulaire FC
+  ctx.save();
+  ctx.shadowColor = 'rgba(47, 74, 60, 0.22)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#2F4A3C';
+  ctx.beginPath();
+  ctx.arc(cx, topY, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(253, 251, 247, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, topY, 29, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FDFBF7';
+  ctx.font = `600 25px ${FONT_SERIF}`;
+  ctx.fillText('FC', cx, topY + 9);
+
+  // Pill kicker lisible même sur fond photo
+  ctx.font = `700 17px ${FONT_SANS}`;
+  const kickerW = kickerText.length * 14 + 44;
+  ctx.fillStyle = 'rgba(253, 251, 247, 0.86)';
+  ctx.beginPath();
+  ctx.roundRect(cx - Math.min(w - 140, kickerW) / 2, topY + 46, Math.min(w - 140, kickerW), 34, 17);
+  ctx.fill();
+  ctx.fillStyle = '#22362C';
+  drawTrackedText(ctx, kickerText, cx, topY + 69, 3.2);
+}
+
+function drawFooterSignature(ctx, w, h, caption) {
+  const cx = w / 2;
+  const pillW = 560;
+  const pillH = 74;
+  const py = h - (h > 1700 ? 156 : 122);
+  drawGlassPanel(ctx, cx - pillW / 2, py, pillW, pillH, 37, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.20)');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#565D58';
+  ctx.font = `500 16px ${FONT_SANS}`;
+  ctx.fillText(caption, cx, py + 28);
+  ctx.fillStyle = '#22362C';
+  ctx.font = `600 26px ${FONT_SERIF}`;
+  ctx.fillText('formuleclaire.cloud.run', cx, py + 58);
+}
+
+async function drawShareCard() {
+  const seq = ++drawSeq;
   const canvas = document.getElementById('share-card-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const w = currentCardFormat === 'story' ? 1080 : 1000;
   const h = currentCardFormat === 'story' ? 1920 : 1500;
+  const isStory = currentCardFormat === 'story';
+
+  // Attendre brièvement les web fonts
+  if (document.fonts) {
+    await Promise.race([
+      Promise.allSettled([
+        document.fonts.load(`500 60px Fraunces`),
+        document.fonts.load(`600 28px "Plus Jakarta Sans"`),
+        document.fonts.ready,
+      ]),
+      new Promise((r) => setTimeout(r, 900)),
+    ]);
+  }
+  if (seq !== drawSeq) return;
+
+  // Déterminer le fond photographique
+  let pairStatus = '';
+  if (pageData.page === 'pair' && pageData.pair) pairStatus = pageData.pair.status;
+  else if (currentEval) pairStatus = currentEval.overallStatus;
+
+  let bgUrl = '/assets/pin-bg-routine.jpg';
+  if (pageData.page === 'dupe-detail') bgUrl = '/assets/pin-bg-dupe.jpg';
+  else if (pairStatus === 'eviter' || pairStatus === 'espacer') bgUrl = '/assets/pin-bg-caution.jpg';
+
+  const bgImg = currentCardStyle === 'editorial' ? await loadPinImage(bgUrl) : null;
+  if (seq !== drawSeq) return;
+
   canvas.width = w;
   canvas.height = h;
 
-  // Fond apothicaire lin
-  ctx.fillStyle = '#F7F4EE';
-  ctx.fillRect(0, 0, w, h);
+  // 1. Fond photo full-bleed OU dégradé apothicaire pur
+  if (bgImg) {
+    drawCoverImage(ctx, bgImg, w, h);
+    // Voile lumineux doux au centre pour une lisibilité parfaite
+    const veil = ctx.createLinearGradient(0, 0, 0, h);
+    veil.addColorStop(0, 'rgba(247, 244, 238, 0.30)');
+    veil.addColorStop(0.24, 'rgba(247, 244, 238, 0.22)');
+    veil.addColorStop(0.55, 'rgba(247, 244, 238, 0.20)');
+    veil.addColorStop(0.82, 'rgba(247, 244, 238, 0.28)');
+    veil.addColorStop(1, 'rgba(247, 244, 238, 0.40)');
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#FBF9F5');
+    grad.addColorStop(0.55, '#F4EFE6');
+    grad.addColorStop(1, '#E8EDE9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(47, 74, 60, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(44, 44, w - 88, h - 88);
+  }
 
-  // Bordure fine
-  ctx.strokeStyle = 'rgba(47, 74, 60, 0.24)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(48, 48, w - 96, h - 96);
-
-  // Sceau FC
-  ctx.fillStyle = '#2F4A3C';
+  // Cadre hairline discret
+  ctx.strokeStyle = bgImg ? 'rgba(255, 255, 255, 0.58)' : 'rgba(47, 74, 60, 0.20)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(w / 2, 138, 42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#FDFBF7';
-  ctx.font = '600 32px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('FC', w / 2, 150);
+  ctx.roundRect(30, 30, w - 60, h - 60, 24);
+  ctx.stroke();
 
-  ctx.fillStyle = '#2F4A3C';
-  ctx.font = '600 22px system-ui, sans-serif';
-  ctx.fillText(
-    pageData.page === 'dupe-detail' ? 'FORMULE CLAIRE · DUPE VÉRIFIÉ' : 'FORMULE CLAIRE · MÉMO SKINCARE',
-    w / 2,
-    224
-  );
+  const headerTop = isStory ? 185 : 108;
 
-  // Branche dédiée : fiche visuelle comparative de dupe (Pinterest 2:3 / Story 9:16)
+  // --- BRANCHE 1 : FICHE COMPARATIVE DUPE ---
   if (pageData.page === 'dupe-detail' && pageData.dupe) {
     const d = pageData.dupe;
     const orig10 = dupePricePer10ml(d.originalPrice, d.originalVolumeMl);
@@ -711,249 +907,300 @@ function drawShareCard() {
     const savingsPct = orig10 > 0 ? Math.max(0, Math.round(((orig10 - dupe10) / orig10) * 100)) : 0;
     const totalVotes = (d.agreeCount || 0) + (d.disagreeCount || 0);
     const agreePct = totalVotes > 0 ? Math.round(((d.agreeCount || 0) / totalVotes) * 100) : 100;
-    const isStory = currentCardFormat === 'story';
-    const boxX = 88;
-    const boxW = w - 176;
 
+    drawBrandHeader(ctx, w, headerTop, 'FORMULE CLAIRE · DUPE VÉRIFIÉ');
+
+    // Titre magazine
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#1C1F1D';
-    ctx.font = '500 58px Georgia, serif';
-    let y = wrapCanvasText(ctx, `Dupe ${d.originalBrand}`, w / 2, isStory ? 340 : 320, w - 160, 68);
+    ctx.font = `500 ${isStory ? 66 : 62}px ${FONT_SERIF}`;
+    let y = wrapCanvasText(ctx, `Dupe ${d.originalBrand}`, w / 2, headerTop + 150, w - 150, 72, 2);
 
-    ctx.fillStyle = '#565D58';
-    ctx.font = '500 26px system-ui, sans-serif';
-    ctx.fillText(`${d.category} · ${d.activeName || ''}`, w / 2, y + 6);
-    y += 52;
+    ctx.fillStyle = '#404843';
+    ctx.font = `500 24px ${FONT_SANS}`;
+    ctx.fillText(`${d.category} · ${d.activeName || ''}`, w / 2, y + 2);
+    y += 42;
 
-    // Badge économie + similitude
-    const topBadge = `-${savingsPct}% au 10 ml  ·  Similitude ${d.similarityScore}%`;
-    ctx.font = '700 26px system-ui, sans-serif';
-    const topPillW = Math.min(w - 160, ctx.measureText(topBadge).width + 72);
+    // Pill économie & similitude
+    const heroPill = `-${savingsPct}% au 10 ml  ·  ${d.similarityScore}% similitude`;
+    ctx.font = `700 23px ${FONT_SANS}`;
+    const hpW = Math.min(w - 160, ctx.measureText(heroPill).width + 64);
     ctx.fillStyle = '#2F4A3C';
     ctx.beginPath();
-    ctx.roundRect((w - topPillW) / 2, y, topPillW, 60, 30);
+    ctx.roundRect((w - hpW) / 2, y, hpW, 54, 27);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(topBadge, w / 2, y + 39);
-    y += isStory ? 116 : 96;
+    ctx.fillText(heroPill, w / 2, y + 35);
+    y += isStory ? 110 : 88;
 
-    // Carte 1 : Soin culte
-    const cardH = isStory ? 290 : 250;
+    // Panneau frosted-glass central
+    const px = 78;
+    const pw = w - 156;
+    const tierH = isStory ? 268 : 236;
+    const panelH = tierH * 2 + 56;
+    drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.18)');
+
+    // Niveau 1 : L'original
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#FDFBF7';
-    ctx.beginPath();
-    ctx.roundRect(boxX, y, boxW, cardH, 26);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(28, 31, 29, 0.14)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
     ctx.fillStyle = '#757C77';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.fillText('SOIN CULTE', boxX + 36, y + 48);
+    ctx.font = `700 17px ${FONT_SANS}`;
+    ctx.fillText("L'ORIGINAL", px + 40, y + 48);
     ctx.fillStyle = '#565D58';
-    ctx.font = '600 24px system-ui, sans-serif';
-    ctx.fillText(d.originalBrand.toUpperCase(), boxX + 36, y + 86);
-    ctx.fillStyle = '#1C1F1D';
-    ctx.font = '600 32px system-ui, sans-serif';
-    wrapCanvasText(ctx, d.originalName, boxX + 36, y + 130, boxW - 260, 38);
+    ctx.font = `600 22px ${FONT_SANS}`;
+    ctx.fillText(String(d.originalBrand || '').toUpperCase(), px + 40, y + 84);
+    ctx.fillStyle = '#2D322F';
+    ctx.font = `500 30px ${FONT_SANS}`;
+    wrapCanvasText(ctx, d.originalName, px + 40, y + 128, pw - 270, 38, 2);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#757C77';
-    ctx.font = '500 38px monospace';
-    ctx.fillText(formatEurClient(d.originalPrice), boxX + boxW - 36, y + 114);
-    ctx.font = '400 21px monospace';
-    ctx.fillText(`${formatEurClient(orig10)}/10ml`, boxX + boxW - 36, y + 150);
-    ctx.fillText(`${d.originalVolumeMl} ml`, boxX + boxW - 36, y + 180);
+    ctx.font = `500 36px ${FONT_MONO}`;
+    drawStrikethroughText(ctx, formatEurClient(d.originalPrice), px + pw - 40, y + 114, '#94322B', 2.5);
+    ctx.fillStyle = '#757C77';
+    ctx.font = `400 19px ${FONT_MONO}`;
+    ctx.fillText(`${formatEurClient(orig10)}/10ml`, px + pw - 40, y + 150);
+    ctx.fillText(`${d.originalVolumeMl} ml`, px + pw - 40, y + 178);
 
-    y += cardH;
+    // Séparateur & connecteur central
+    const divY = y + tierH;
+    ctx.strokeStyle = 'rgba(47, 74, 60, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px + 34, divY + 28);
+    ctx.lineTo(px + pw - 34, divY + 28);
+    ctx.stroke();
 
-    // Connecteur central
-    ctx.textAlign = 'center';
-    const connText = '↓  ALTERNATIVE ACCESSIBLE';
-    ctx.font = '700 20px system-ui, sans-serif';
-    const connW = ctx.measureText(connText).width + 52;
+    const connLabel = '↓  ALTERNATIVE ACCESSIBLE';
+    ctx.font = `700 17px ${FONT_SANS}`;
+    const connW = ctx.measureText(connLabel).width + 48;
     ctx.fillStyle = '#E3EAE5';
     ctx.beginPath();
-    ctx.roundRect((w - connW) / 2, y + 16, connW, 44, 22);
+    ctx.roundRect((w - connW) / 2, divY + 8, connW, 40, 20);
     ctx.fill();
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#22362C';
-    ctx.fillText(connText, w / 2, y + 45);
-    y += 76;
+    ctx.fillText(connLabel, w / 2, divY + 34);
 
-    // Carte 2 : Dupe vérifié
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#EEF3EF';
+    // Niveau 2 : Le dupe vérifié (wash vert sauge doux)
+    const dupeY = divY + 56;
+    ctx.save();
+    ctx.fillStyle = 'rgba(47, 74, 60, 0.08)';
     ctx.beginPath();
-    ctx.roundRect(boxX, y, boxW, cardH, 26);
+    ctx.roundRect(px + 12, dupeY, pw - 24, tierH - 12, [16, 16, 26, 26]);
     ctx.fill();
-    ctx.strokeStyle = '#2F4A3C';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    ctx.restore();
 
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#2F4A3C';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.fillText('DUPE VÉRIFIÉ', boxX + 36, y + 48);
+    ctx.font = `700 17px ${FONT_SANS}`;
+    ctx.fillText('LE DUPE VÉRIFIÉ', px + 40, dupeY + 46);
     ctx.fillStyle = '#22362C';
-    ctx.font = '600 24px system-ui, sans-serif';
-    ctx.fillText(d.dupeBrand.toUpperCase(), boxX + 36, y + 86);
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillText(String(d.dupeBrand || '').toUpperCase(), px + 40, dupeY + 82);
     ctx.fillStyle = '#1C1F1D';
-    ctx.font = '700 32px system-ui, sans-serif';
-    wrapCanvasText(ctx, d.dupeName, boxX + 36, y + 130, boxW - 260, 38);
+    ctx.font = `700 30px ${FONT_SANS}`;
+    wrapCanvasText(ctx, d.dupeName, px + 40, dupeY + 126, pw - 270, 38, 2);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#2F4A3C';
-    ctx.font = '700 42px monospace';
-    ctx.fillText(formatEurClient(d.dupePrice), boxX + boxW - 36, y + 114);
     ctx.fillStyle = '#22362C';
-    ctx.font = '500 21px monospace';
-    ctx.fillText(`${formatEurClient(dupe10)}/10ml`, boxX + boxW - 36, y + 150);
-    ctx.fillText(`${d.dupeVolumeMl} ml`, boxX + boxW - 36, y + 180);
+    ctx.font = `600 46px ${FONT_SERIF}`;
+    ctx.fillText(formatEurClient(d.dupePrice), px + pw - 40, dupeY + 114);
+    ctx.fillStyle = '#2F4A3C';
+    ctx.font = `500 19px ${FONT_MONO}`;
+    ctx.fillText(`${formatEurClient(dupe10)}/10ml`, px + pw - 40, dupeY + 152);
+    ctx.fillText(`${d.dupeVolumeMl} ml`, px + pw - 40, dupeY + 180);
 
-    y += cardH + (isStory ? 66 : 48);
+    y += panelH + (isStory ? 44 : 30);
 
-    // Résumé concis
+    // Strip citation/résumé éditorial + pill communauté
     const rawSummary = String(d.summary || '').trim();
-    const shortSummary = rawSummary.length > 170 ? `${rawSummary.slice(0, 167).trim()}…` : rawSummary;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#565D58';
-    ctx.font = '400 26px system-ui, sans-serif';
+    const shortSummary = rawSummary.length > 145 ? `${rawSummary.slice(0, 142).trim()}…` : rawSummary;
     if (shortSummary) {
-      y = wrapCanvasText(ctx, shortSummary, w / 2, y, w - 190, 36);
+      drawGlassPanel(ctx, px + 20, y, pw - 40, isStory ? 176 : 152, 24, 'rgba(253, 251, 247, 0.84)', 'rgba(47, 74, 60, 0.12)');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#3B423D';
+      ctx.font = `400 23px ${FONT_SANS}`;
+      const endY = wrapCanvasText(ctx, `« ${shortSummary} »`, w / 2, y + 48, pw - 110, 31, 2);
+      const commText = `✓ ${agreePct}% d’accord · ${totalVotes} avis`;
+      ctx.font = `700 19px ${FONT_SANS}`;
+      const cw = ctx.measureText(commText).width + 44;
+      ctx.fillStyle = '#E3EAE5';
+      ctx.beginPath();
+      ctx.roundRect((w - cw) / 2, Math.max(endY + 2, y + 96), cw, 38, 19);
+      ctx.fill();
+      ctx.fillStyle = '#22362C';
+      ctx.fillText(commText, w / 2, Math.max(endY + 27, y + 121));
     }
 
-    // Pill approbation communauté
-    const commText = `${agreePct}% d’accord · ${totalVotes} avis communauté`;
-    ctx.font = '600 22px system-ui, sans-serif';
-    const commW = ctx.measureText(commText).width + 56;
-    ctx.fillStyle = '#E3EAE5';
-    ctx.beginPath();
-    ctx.roundRect((w - commW) / 2, y + 18, commW, 48, 24);
-    ctx.fill();
-    ctx.fillStyle = '#22362C';
-    ctx.fillText(commText, w / 2, y + 49);
-
-    // Pied de carte
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#757C77';
-    ctx.font = '500 24px system-ui, sans-serif';
-    ctx.fillText('Comparez les dupes gratuitement sur', w / 2, h - 135);
-    ctx.fillStyle = '#2F4A3C';
-    ctx.font = '600 32px Georgia, serif';
-    ctx.fillText('formuleclaire.cloud.run', w / 2, h - 92);
+    drawFooterSignature(ctx, w, h, 'Comparez gratuitement les dupes sur');
     return;
   }
 
-  // Titre & verdict
+  // --- BRANCHE 2 : GUIDE PAIR / ROUTINE ---
   let title = 'Ma routine skincare vérifiée';
   let badge = 'Compatible';
-  let badgeBg = '#E3EAE5';
-  let badgeInk = '#22362C';
+  let badgeBg = '#2F4A3C';
+  let badgeInk = '#FFFFFF';
   let morningLines = [];
   let eveningLines = [];
-  let scoreText = '';
+  let scoreNum = null;
+  let scoreLabel = '';
 
   if (pageData.page === 'pair' && pageData.pair && Array.isArray(pageData.actives)) {
     const [a, b] = pageData.actives;
-    title = `${a.name} + ${b.name}`;
+    title = `${a.name} & ${b.name}`;
     badge = pageData.pair.label;
     if (pageData.pair.status === 'eviter') {
-      badgeBg = '#F7E4E2';
-      badgeInk = '#94322B';
-    } else if (pageData.pair.status === 'espacer') {
-      badgeBg = '#F8ECD9';
-      badgeInk = '#9E581E';
-    } else if (pageData.pair.status === 'synergie') {
-      badgeBg = '#2F4A3C';
+      badgeBg = '#94322B';
       badgeInk = '#FFFFFF';
+    } else if (pageData.pair.status === 'espacer') {
+      badgeBg = '#9E581E';
+      badgeInk = '#FFFFFF';
+    } else if (pageData.pair.status === 'compatible') {
+      badgeBg = '#E3EAE5';
+      badgeInk = '#22362C';
     }
-    morningLines = [a.timing === 'matin' || a.timing === 'matin_soir' ? a.name : 'Nettoyant doux + SPF', b.timing === 'matin' ? b.name : 'Crème hydratante'].slice(0, 2);
-    eveningLines = [a.timing === 'soir' || a.timing === 'matin_soir' ? a.name : 'Crème céramides', b.timing === 'soir' ? b.name : 'Hydratation douce'].slice(0, 2);
+    morningLines = [
+      a.timing === 'matin' || a.timing === 'matin_soir' ? a.name : 'Nettoyant doux + SPF',
+      b.timing === 'matin' ? b.name : 'Crème hydratante',
+    ].slice(0, 3);
+    eveningLines = [
+      a.timing === 'soir' || a.timing === 'matin_soir' ? a.name : 'Crème aux céramides',
+      b.timing === 'soir' ? b.name : 'Hydratation douce',
+    ].slice(0, 3);
   } else if (currentEval) {
     badge = currentEval.overallMeta.label;
-    scoreText = `Indice barrière cutanée : ${currentEval.barrierScore} / 100`;
+    scoreNum = currentEval.barrierScore;
+    scoreLabel = currentEval.barrierLabel;
     if (currentEval.overallStatus === 'eviter') {
-      badgeBg = '#F7E4E2';
-      badgeInk = '#94322B';
-    } else if (currentEval.overallStatus === 'espacer') {
-      badgeBg = '#F8ECD9';
-      badgeInk = '#9E581E';
-    } else if (currentEval.overallStatus === 'synergie') {
-      badgeBg = '#2F4A3C';
+      badgeBg = '#94322B';
       badgeInk = '#FFFFFF';
+    } else if (currentEval.overallStatus === 'espacer') {
+      badgeBg = '#9E581E';
+      badgeInk = '#FFFFFF';
+    } else if (currentEval.overallStatus === 'compatible') {
+      badgeBg = '#E3EAE5';
+      badgeInk = '#22362C';
     }
     morningLines = currentEval.morning.map((a) => a.name);
     eveningLines = currentEval.evening.map((a) => a.name);
   }
 
-  ctx.fillStyle = '#1C1F1D';
-  ctx.font = '500 58px Georgia, serif';
-  let y = wrapCanvasText(ctx, title, w / 2, 330, w - 160, 70);
+  drawBrandHeader(ctx, w, headerTop, 'FORMULE CLAIRE · GUIDE ACTIFS');
 
-  // Pill verdict
-  const pillW = Math.min(w - 180, ctx.measureText(badge).width * 0.65 + 120);
+  // Titre magazine
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1C1F1D';
+  ctx.font = `500 ${isStory ? 66 : 62}px ${FONT_SERIF}`;
+  let y = wrapCanvasText(ctx, title, w / 2, headerTop + 150, w - 150, 72, 2);
+
+  // Badge verdict
+  const badgePrefix =
+    pairStatus === 'eviter' ? '✕  ' : pairStatus === 'espacer' ? '◐  ' : pairStatus === 'synergie' ? '✦  ' : '✓  ';
+  const badgeText = `${badgePrefix}${badge}`;
+  ctx.font = `700 24px ${FONT_SANS}`;
+  const bPillW = Math.min(w - 160, ctx.measureText(badgeText).width + 68);
   ctx.fillStyle = badgeBg;
   ctx.beginPath();
-  ctx.roundRect((w - pillW) / 2, y + 10, pillW, 64, 32);
+  ctx.roundRect((w - bPillW) / 2, y + 6, bPillW, 56, 28);
   ctx.fill();
   ctx.fillStyle = badgeInk;
-  ctx.font = '700 28px system-ui, sans-serif';
-  ctx.fillText(badge, w / 2, y + 51);
-  y += 116;
+  ctx.fillText(badgeText, w / 2, y + 42);
+  y += isStory ? 112 : 92;
 
-  if (scoreText) {
+  // Panneau principal frosted-glass
+  const px = 78;
+  const pw = w - 156;
+  const hasScore = Number.isFinite(scoreNum);
+  const blockH = isStory ? 286 : 244;
+  const panelH = (hasScore ? 118 : 0) + blockH * 2 + 78;
+  drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.18)');
+
+  let innerY = y + 30;
+  if (hasScore) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#22362C';
+    ctx.font = `700 17px ${FONT_SANS}`;
+    ctx.fillText('SCORE BARRIÈRE CUTANÉE', px + 40, innerY + 22);
+    ctx.textAlign = 'right';
+    ctx.font = `600 32px ${FONT_MONO}`;
+    ctx.fillText(`${scoreNum}/100`, px + pw - 40, innerY + 26);
+
+    const barX = px + 40;
+    const barW = pw - 80;
+    ctx.fillStyle = 'rgba(47, 74, 60, 0.12)';
+    ctx.beginPath();
+    ctx.roundRect(barX, innerY + 42, barW, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = scoreNum < 50 ? '#94322B' : scoreNum < 72 ? '#9E581E' : '#2F4A3C';
+    ctx.beginPath();
+    ctx.roundRect(barX, innerY + 42, Math.max(20, (barW * Math.min(100, Math.max(0, scoreNum))) / 100), 14, 7);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#565D58';
-    ctx.font = '500 28px monospace';
-    ctx.fillText(scoreText, w / 2, y);
-    y += 66;
+    ctx.font = `500 19px ${FONT_SANS}`;
+    ctx.fillText(scoreLabel, barX, innerY + 84);
+    innerY += 118;
   }
 
-  // Bloc Matin
-  ctx.textAlign = 'left';
-  const boxX = 96;
-  const boxW = w - 192;
-  ctx.fillStyle = '#FDFBF7';
-  ctx.beginPath();
-  ctx.roundRect(boxX, y, boxW, 290, 26);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(28, 31, 29, 0.1)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  const drawRoutineBlock = (blockY, label, tint, accent, steps, fallback) => {
+    ctx.fillStyle = tint;
+    ctx.beginPath();
+    ctx.roundRect(px + 24, blockY, pw - 48, blockH, 22);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(47, 74, 60, 0.10)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-  ctx.fillStyle = '#2F4A3C';
-  ctx.font = '700 26px system-ui, sans-serif';
-  ctx.fillText('☀  ROUTINE MATIN', boxX + 36, y + 54);
-  ctx.fillStyle = '#1C1F1D';
-  ctx.font = '500 30px system-ui, sans-serif';
-  (morningLines.length ? morningLines : ['Nettoyant doux & crème', 'Protection solaire SPF 50+']).slice(0, 4).forEach((line, idx) => {
-    ctx.fillText(`${idx + 1}.  ${line}`, boxX + 36, y + 114 + idx * 46);
-  });
+    ctx.textAlign = 'left';
+    ctx.fillStyle = accent;
+    ctx.font = `700 20px ${FONT_SANS}`;
+    drawTrackedText(ctx, label, px + 54 + ctx.measureText(label).width / 2 + 12, blockY + 46, 2.2);
 
-  y += 330;
+    const items = (steps.length ? steps : fallback).slice(0, 4);
+    const stepGap = isStory ? 54 : 44;
+    items.forEach((line, idx) => {
+      const sy = blockY + 96 + idx * stepGap;
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(px + 70, sy - 9, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FDFBF7';
+      ctx.font = `700 17px ${FONT_SANS}`;
+      ctx.fillText(String(idx + 1), px + 70, sy - 3);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1C1F1D';
+      ctx.font = `500 27px ${FONT_SANS}`;
+      const maxTextW = pw - 170;
+      let clean = String(line || '');
+      while (ctx.measureText(clean).width > maxTextW && clean.length > 4) {
+        clean = `${clean.slice(0, -2).trim()}…`;
+      }
+      ctx.fillText(clean, px + 100, sy);
+    });
+  };
 
-  // Bloc Soir
-  ctx.fillStyle = '#FDFBF7';
-  ctx.beginPath();
-  ctx.roundRect(boxX, y, boxW, 290, 26);
-  ctx.fill();
-  ctx.stroke();
+  drawRoutineBlock(
+    innerY,
+    '☀  MATIN',
+    'rgba(251, 245, 234, 0.88)',
+    '#8A4B16',
+    morningLines,
+    ['Nettoyant doux & crème', 'Protection solaire SPF 50+']
+  );
 
-  ctx.fillStyle = '#2F4A3C';
-  ctx.font = '700 26px system-ui, sans-serif';
-  ctx.fillText('☾  ROUTINE SOIR', boxX + 36, y + 54);
-  ctx.fillStyle = '#1C1F1D';
-  ctx.font = '500 30px system-ui, sans-serif';
-  (eveningLines.length ? eveningLines : ['Nettoyant doux', 'Crème hydratante aux céramides']).slice(0, 4).forEach((line, idx) => {
-    ctx.fillText(`${idx + 1}.  ${line}`, boxX + 36, y + 114 + idx * 46);
-  });
+  drawRoutineBlock(
+    innerY + blockH + 22,
+    '☾  SOIR',
+    'rgba(238, 243, 239, 0.90)',
+    '#2F4A3C',
+    eveningLines,
+    ['Nettoyant doux', 'Crème hydratante céramides']
+  );
 
-  // Pied de carte
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#757C77';
-  ctx.font = '500 24px system-ui, sans-serif';
-  ctx.fillText('Vérifiez gratuitement vos actifs sur', w / 2, h - 135);
-  ctx.fillStyle = '#2F4A3C';
-  ctx.font = '600 32px Georgia, serif';
-  ctx.fillText('formuleclaire.cloud.run', w / 2, h - 92);
+  drawFooterSignature(ctx, w, h, 'Vérifiez gratuitement vos actifs sur');
 }
 
 function initShareCardDialog() {
@@ -963,9 +1210,16 @@ function initShareCardDialog() {
   const copyBtn = document.getElementById('copy-routine-link-btn');
   if (!dialog) return;
 
+  // Pré-charger les fonds éditoriaux discrètement
+  if (typeof window !== 'undefined') {
+    const preload =
+      pageData.page === 'dupe-detail' ? '/assets/pin-bg-dupe.jpg' : '/assets/pin-bg-routine.jpg';
+    loadPinImage(preload).catch(() => {});
+  }
+
   openBtn?.addEventListener('click', () => {
-    drawShareCard();
     dialog.showModal();
+    drawShareCard().catch(() => {});
   });
 
   dialog.querySelectorAll('[data-card-format]').forEach((btn) => {
@@ -973,7 +1227,16 @@ function initShareCardDialog() {
       currentCardFormat = btn.getAttribute('data-card-format') || 'pinterest';
       dialog.querySelectorAll('[data-card-format]').forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
-      drawShareCard();
+      drawShareCard().catch(() => {});
+    });
+  });
+
+  dialog.querySelectorAll('[data-card-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentCardStyle = btn.getAttribute('data-card-style') || 'editorial';
+      dialog.querySelectorAll('[data-card-style]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      drawShareCard().catch(() => {});
     });
   });
 
