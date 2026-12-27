@@ -697,7 +697,151 @@ function drawShareCard() {
 
   ctx.fillStyle = '#2F4A3C';
   ctx.font = '600 22px system-ui, sans-serif';
-  ctx.fillText('FORMULE CLAIRE · MÉMO SKINCARE', w / 2, 224);
+  ctx.fillText(
+    pageData.page === 'dupe-detail' ? 'FORMULE CLAIRE · DUPE VÉRIFIÉ' : 'FORMULE CLAIRE · MÉMO SKINCARE',
+    w / 2,
+    224
+  );
+
+  // Branche dédiée : fiche visuelle comparative de dupe (Pinterest 2:3 / Story 9:16)
+  if (pageData.page === 'dupe-detail' && pageData.dupe) {
+    const d = pageData.dupe;
+    const orig10 = dupePricePer10ml(d.originalPrice, d.originalVolumeMl);
+    const dupe10 = dupePricePer10ml(d.dupePrice, d.dupeVolumeMl);
+    const savingsPct = orig10 > 0 ? Math.max(0, Math.round(((orig10 - dupe10) / orig10) * 100)) : 0;
+    const totalVotes = (d.agreeCount || 0) + (d.disagreeCount || 0);
+    const agreePct = totalVotes > 0 ? Math.round(((d.agreeCount || 0) / totalVotes) * 100) : 100;
+    const isStory = currentCardFormat === 'story';
+    const boxX = 88;
+    const boxW = w - 176;
+
+    ctx.fillStyle = '#1C1F1D';
+    ctx.font = '500 58px Georgia, serif';
+    let y = wrapCanvasText(ctx, `Dupe ${d.originalBrand}`, w / 2, isStory ? 340 : 320, w - 160, 68);
+
+    ctx.fillStyle = '#565D58';
+    ctx.font = '500 26px system-ui, sans-serif';
+    ctx.fillText(`${d.category} · ${d.activeName || ''}`, w / 2, y + 6);
+    y += 52;
+
+    // Badge économie + similitude
+    const topBadge = `-${savingsPct}% au 10 ml  ·  Similitude ${d.similarityScore}%`;
+    ctx.font = '700 26px system-ui, sans-serif';
+    const topPillW = Math.min(w - 160, ctx.measureText(topBadge).width + 72);
+    ctx.fillStyle = '#2F4A3C';
+    ctx.beginPath();
+    ctx.roundRect((w - topPillW) / 2, y, topPillW, 60, 30);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(topBadge, w / 2, y + 39);
+    y += isStory ? 116 : 96;
+
+    // Carte 1 : Soin culte
+    const cardH = isStory ? 290 : 250;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FDFBF7';
+    ctx.beginPath();
+    ctx.roundRect(boxX, y, boxW, cardH, 26);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(28, 31, 29, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#757C77';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText('SOIN CULTE', boxX + 36, y + 48);
+    ctx.fillStyle = '#565D58';
+    ctx.font = '600 24px system-ui, sans-serif';
+    ctx.fillText(d.originalBrand.toUpperCase(), boxX + 36, y + 86);
+    ctx.fillStyle = '#1C1F1D';
+    ctx.font = '600 32px system-ui, sans-serif';
+    wrapCanvasText(ctx, d.originalName, boxX + 36, y + 130, boxW - 260, 38);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#757C77';
+    ctx.font = '500 38px monospace';
+    ctx.fillText(formatEurClient(d.originalPrice), boxX + boxW - 36, y + 114);
+    ctx.font = '400 21px monospace';
+    ctx.fillText(`${formatEurClient(orig10)}/10ml`, boxX + boxW - 36, y + 150);
+    ctx.fillText(`${d.originalVolumeMl} ml`, boxX + boxW - 36, y + 180);
+
+    y += cardH;
+
+    // Connecteur central
+    ctx.textAlign = 'center';
+    const connText = '↓  ALTERNATIVE ACCESSIBLE';
+    ctx.font = '700 20px system-ui, sans-serif';
+    const connW = ctx.measureText(connText).width + 52;
+    ctx.fillStyle = '#E3EAE5';
+    ctx.beginPath();
+    ctx.roundRect((w - connW) / 2, y + 16, connW, 44, 22);
+    ctx.fill();
+    ctx.fillStyle = '#22362C';
+    ctx.fillText(connText, w / 2, y + 45);
+    y += 76;
+
+    // Carte 2 : Dupe vérifié
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#EEF3EF';
+    ctx.beginPath();
+    ctx.roundRect(boxX, y, boxW, cardH, 26);
+    ctx.fill();
+    ctx.strokeStyle = '#2F4A3C';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#2F4A3C';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText('DUPE VÉRIFIÉ', boxX + 36, y + 48);
+    ctx.fillStyle = '#22362C';
+    ctx.font = '600 24px system-ui, sans-serif';
+    ctx.fillText(d.dupeBrand.toUpperCase(), boxX + 36, y + 86);
+    ctx.fillStyle = '#1C1F1D';
+    ctx.font = '700 32px system-ui, sans-serif';
+    wrapCanvasText(ctx, d.dupeName, boxX + 36, y + 130, boxW - 260, 38);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#2F4A3C';
+    ctx.font = '700 42px monospace';
+    ctx.fillText(formatEurClient(d.dupePrice), boxX + boxW - 36, y + 114);
+    ctx.fillStyle = '#22362C';
+    ctx.font = '500 21px monospace';
+    ctx.fillText(`${formatEurClient(dupe10)}/10ml`, boxX + boxW - 36, y + 150);
+    ctx.fillText(`${d.dupeVolumeMl} ml`, boxX + boxW - 36, y + 180);
+
+    y += cardH + (isStory ? 66 : 48);
+
+    // Résumé concis
+    const rawSummary = String(d.summary || '').trim();
+    const shortSummary = rawSummary.length > 170 ? `${rawSummary.slice(0, 167).trim()}…` : rawSummary;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#565D58';
+    ctx.font = '400 26px system-ui, sans-serif';
+    if (shortSummary) {
+      y = wrapCanvasText(ctx, shortSummary, w / 2, y, w - 190, 36);
+    }
+
+    // Pill approbation communauté
+    const commText = `${agreePct}% d’accord · ${totalVotes} avis communauté`;
+    ctx.font = '600 22px system-ui, sans-serif';
+    const commW = ctx.measureText(commText).width + 56;
+    ctx.fillStyle = '#E3EAE5';
+    ctx.beginPath();
+    ctx.roundRect((w - commW) / 2, y + 18, commW, 48, 24);
+    ctx.fill();
+    ctx.fillStyle = '#22362C';
+    ctx.fillText(commText, w / 2, y + 49);
+
+    // Pied de carte
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#757C77';
+    ctx.font = '500 24px system-ui, sans-serif';
+    ctx.fillText('Comparez les dupes gratuitement sur', w / 2, h - 135);
+    ctx.fillStyle = '#2F4A3C';
+    ctx.font = '600 32px Georgia, serif';
+    ctx.fillText('formuleclaire.cloud.run', w / 2, h - 92);
+    return;
+  }
 
   // Titre & verdict
   let title = 'Ma routine skincare vérifiée';
@@ -809,7 +953,7 @@ function drawShareCard() {
   ctx.fillText('Vérifiez gratuitement vos actifs sur', w / 2, h - 135);
   ctx.fillStyle = '#2F4A3C';
   ctx.font = '600 32px Georgia, serif';
-  ctx.fillText('Formule Claire', w / 2, h - 92);
+  ctx.fillText('formuleclaire.cloud.run', w / 2, h - 92);
 }
 
 function initShareCardDialog() {
@@ -837,7 +981,10 @@ function initShareCardDialog() {
     const canvas = document.getElementById('share-card-canvas');
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `formule-claire-${currentCardFormat}.png`;
+    link.download =
+      pageData.page === 'dupe-detail' && pageData.dupe
+        ? `formule-claire-dupe-${pageData.dupe.slug}-${currentCardFormat}.png`
+        : `formule-claire-${currentCardFormat}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
     showToast('Fiche PNG téléchargée.');

@@ -11,6 +11,8 @@ export function escapeJsonLd(obj) {
   return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
 
+const AMAZON_DISCLOSURE = 'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.';
+
 export function renderLayout({
   title,
   description,
@@ -24,6 +26,9 @@ export function renderLayout({
   ogImagePath = '/assets/og-card.png',
   disclosureNote = 'Certains liens marchands sont affiliés : Formule Claire peut percevoir une commission sans surcoût pour vous.',
 }) {
+  const fullDisclosure = disclosureNote.includes('Partenaire Amazon')
+    ? disclosureNote
+    : `${disclosureNote} ${AMAZON_DISCLOSURE}`;
   const canonical = `${baseUrl}${canonicalPath}`;
   const ogImageUrl = `${baseUrl}${ogImagePath}`;
   const fullTitle = title.includes('Formule Claire') ? title : `${title} | Formule Claire`;
@@ -79,7 +84,7 @@ export function renderLayout({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/styles.css?v=3">
+  <link rel="stylesheet" href="/assets/styles.css?v=4">
   ${jsonLdScript}
 </head>
 <body>
@@ -136,7 +141,7 @@ export function renderLayout({
         <a href="/admin">Espace éditeur</a>
       </div>
       <p class="footer-disclaimer">
-        Information cosmétique générale, ne remplace pas un avis médical ou dermatologique. ${escapeHtml(disclosureNote)}
+        Information cosmétique générale, ne remplace pas un avis médical ou dermatologique. ${escapeHtml(fullDisclosure)}
       </p>
       <p class="footer-copy">© 2026–2027 Formule Claire — Pensé pour mobile.</p>
     </div>
@@ -198,7 +203,7 @@ export function renderLayout({
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   ${pageDataScript}
-  <script type="module" src="/assets/app.bundle.js?v=3"></script>
+  <script type="module" src="/assets/app.bundle.js?v=4"></script>
 </body>
 </html>`;
 }

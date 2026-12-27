@@ -352,7 +352,26 @@ app.get('/dupes/:slug', async (req, res) => {
     activeNav: 'dupes',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
-    pageData: { page: 'dupes' },
+    pageData: {
+      page: 'dupe-detail',
+      dupe: {
+        slug: dupe.slug,
+        category: dupe.category,
+        activeName: active ? active.name : dupe.activeSlug,
+        originalBrand: dupe.originalBrand,
+        originalName: dupe.originalName,
+        originalPrice: dupe.originalPrice,
+        originalVolumeMl: dupe.originalVolumeMl,
+        dupeBrand: dupe.dupeBrand,
+        dupeName: dupe.dupeName,
+        dupePrice: dupe.dupePrice,
+        dupeVolumeMl: dupe.dupeVolumeMl,
+        similarityScore: dupe.similarityScore,
+        summary: dupe.summary,
+        agreeCount: dupe.agreeCount,
+        disagreeCount: dupe.disagreeCount,
+      },
+    },
     body: renderDupeDetailPage({ dupe, active, otherDupes, actives }),
   });
   return res.status(200).send(html);

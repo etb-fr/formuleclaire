@@ -82,7 +82,7 @@ const DEFAULT_AFFILIATE = {
   sephoraMerchantId: '6964',
   nocibeMerchantId: '',
   disclosureNote:
-    'Certains liens vers les boutiques partenaires sont affiliés : Formule Claire peut percevoir une petite commission sans coût supplémentaire pour vous.',
+    'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises. Certains liens marchands sont affiliés sans surcoût pour vous.',
 };
 
 function sanitizeUrl(url) {
@@ -241,13 +241,14 @@ export async function getAffiliateConfig() {
   if (cache.affiliate.data && now - cache.affiliate.ts < CACHE_TTL_MS) {
     return cache.affiliate.data;
   }
+  const envAmazonTag = String(process.env.AMAZON_TAG || '').trim();
   try {
     const db = getAdminDb();
     const snap = await db.collection('affiliateConfig').doc('settings').get();
     if (snap.exists) {
       const d = snap.data();
       const cfg = {
-        amazonTag: String(d.amazonTag || ''),
+        amazonTag: String(d.amazonTag || '').trim() || envAmazonTag,
         awinPublisherId: String(d.awinPublisherId || ''),
         sephoraMerchantId: String(d.sephoraMerchantId || '6964'),
         nocibeMerchantId: String(d.nocibeMerchantId || ''),
@@ -259,8 +260,9 @@ export async function getAffiliateConfig() {
   } catch (err) {
     console.warn('Lecture Firestore affiliateConfig échouée:', err.message);
   }
-  cache.affiliate = { data: { ...DEFAULT_AFFILIATE }, ts: now };
-  return { ...DEFAULT_AFFILIATE };
+  const fallback = { ...DEFAULT_AFFILIATE, amazonTag: envAmazonTag };
+  cache.affiliate = { data: fallback, ts: now };
+  return fallback;
 }
 
 export function decorateAffiliateUrl(rawUrl, merchant, config) {

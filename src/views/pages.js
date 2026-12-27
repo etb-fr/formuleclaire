@@ -660,6 +660,8 @@ export function renderDupesIndexPage({ dupes, actives }) {
 
   <p id="dupes-empty" class="surface-tinted" hidden>Aucun comparatif ne correspond à cette recherche.</p>
 
+  <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+
   <div class="cards-grid" id="dupes-list">
     ${dupes.map((d) => renderDupeCard(d, activeMap)).join('')}
   </div>
@@ -685,6 +687,10 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives }) {
     <p class="lead">Notre analyse comparative face à ${escapeHtml(dupe.dupeBrand)} ${escapeHtml(dupe.dupeName)} (similitude formulatoire ${dupe.similarityScore}%).</p>
 
     ${renderDupeCard(dupe, activeMap, { showDetailLink: false })}
+
+    <div class="btn-row">
+      <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
+    </div>
 
     <section class="surface section-block">
       <h2>Ce qui change vraiment</h2>
@@ -1025,6 +1031,10 @@ export function renderAdminPage({ actives, dupes }) {
 }
 
 export function renderLegalPage({ disclosureNote }) {
+  const amazonPhrase = 'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.';
+  const fullDisclosure = disclosureNote.includes('Partenaire Amazon')
+    ? disclosureNote
+    : `${disclosureNote} ${amazonPhrase}`;
   return `
   <article class="surface">
     <p class="eyebrow">Transparence &amp; Conformité</p>
@@ -1034,8 +1044,8 @@ export function renderLegalPage({ disclosureNote }) {
     <p>Les informations proposées sur <strong>Formule Claire</strong> sont fournies à titre purement informatif et pédagogique sur les ingrédients cosmétiques courants. Elles ne constituent en aucun cas un avis médical, un diagnostic dermatologique ni une prescription. En cas d’acné sévère, d’eczéma, de rosacée, de grossesse, d’allaitement ou de réaction cutanée persistante, consultez un dermatologue ou un pharmacien.</p>
 
     <h2>Transparence sur l’affiliation</h2>
-    <p>${escapeHtml(disclosureNote)}</p>
-    <p>Les prix et disponibilités affichés sur les fiches comparatives sont indicatifs et peuvent évoluer chez les distributeurs. Les scores de similitude reposent sur les actifs clés déclarés et les retours communautaires.</p>
+    <p><strong>${escapeHtml(fullDisclosure)}</strong></p>
+    <p>Les prix affichés sur les fiches comparatives sont des <strong>prix indicatifs constatés en boutique</strong> et peuvent évoluer librement sur les sites marchands (Amazon, Sephora, Nocibé). Ils ne constituent pas un relevé tarifaire en temps réel. Les scores de similitude reposent sur les actifs clés déclarés et les retours communautaires.</p>
 
     <h2>Données personnelles (RGPD)</h2>
     <p>Vous pouvez utiliser le vérificateur de routine et consulter l’ensemble des fiches sans créer de compte. Lorsque vous choisissez de vous connecter avec Google, nous utilisons uniquement votre identifiant et votre adresse e-mail afin de sauvegarder vos routines personnelles dans « Ma Trousse » et d’éviter les votes multiples sur les dupes. Vous pouvez supprimer vos routines à tout moment depuis votre trousse.</p>
