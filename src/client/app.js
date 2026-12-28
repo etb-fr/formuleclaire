@@ -728,32 +728,48 @@ function drawStrikethroughText(ctx, text, x, y, color, lineW = 2.5) {
   ctx.restore();
 }
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+function drawTrackedTextLeft(ctx, text, x, y, tracking = 2.2) {
+  const chars = Array.from(String(text || ''));
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = 'left';
+  let cx = x;
+  chars.forEach((ch) => {
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + tracking;
+  });
+  ctx.textAlign = prevAlign;
+}
+
+function measureWrappedLines(ctx, text, maxWidth, maxLines = 3) {
   const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
   let line = '';
-  let cy = y;
-  let lineCount = 0;
   for (let i = 0; i < words.length; i += 1) {
     const testLine = line ? `${line} ${words[i]}` : words[i];
     if (ctx.measureText(testLine).width > maxWidth && line) {
-      lineCount += 1;
-      if (lineCount >= maxLines) {
+      if (lines.length + 1 >= maxLines) {
         let trimmed = line;
         while (ctx.measureText(`${trimmed}…`).width > maxWidth && trimmed.length > 3) {
           trimmed = trimmed.slice(0, -1).trim();
         }
-        ctx.fillText(`${trimmed}…`, x, cy);
-        return cy + lineHeight;
+        lines.push(`${trimmed}…`);
+        return lines;
       }
-      ctx.fillText(line, x, cy);
+      lines.push(line);
       line = words[i];
-      cy += lineHeight;
     } else {
       line = testLine;
     }
   }
-  if (line) {
-    ctx.fillText(line, x, cy);
+  if (line) lines.push(line);
+  return lines;
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+  const lines = measureWrappedLines(ctx, text, maxWidth, maxLines);
+  let cy = y;
+  for (const l of lines) {
+    ctx.fillText(l, x, cy);
     cy += lineHeight;
   }
   return cy;
@@ -1039,7 +1055,261 @@ async function drawShareCard() {
     return;
   }
 
-  // --- BRANCHE 2 : GUIDE PAIR / ROUTINE ---
+  // --- BRANCHE 2 : GUIDE PAIRE D'ACTIFS (/melanger/:pairSlug) ---
+  if (pageData.page === 'pair' && pageData.pair) {
+    const p = pageData.pair;
+    const status = p.status || 'compatible';
+    const pairHeaderTop = isStory ? 175 : 98;
+    const footerTop = h - (isStory ? 164 : 130);
+
+    const statusPalette = {
+      eviter: { badgeBg: '#94322B', badgeInk: '#FFFFFF', prefix: '✕  ', noteBg: 'rgba(148, 50, 43, 0.09)', noteInk: '#7A2721' },
+      espacer: { badgeBg: '#9E581E', badgeInk: '#FFFFFF', prefix: '◐  ', noteBg: 'rgba(158, 88, 30, 0.10)', noteInk: '#7A4314' },
+      synergie: { badgeBg: '#2F4A3C', badgeInk: '#FFFFFF', prefix: '✦  ', noteBg: 'rgba(47, 74, 60, 0.08)', noteInk: '#22362C' },
+      compatible: { badgeBg: '#E3EAE5', badgeInk: '#22362C', prefix: '✓  ', noteBg: 'rgba(47, 74, 60, 0.08)', noteInk: '#22362C' },
+    };
+    const pal = statusPalette[status] || statusPalette.compatible;
+
+    drawBrandHeader(ctx, w, pairHeaderTop, 'FORMULE CLAIRE · PEUT-ON MÉLANGER ?');
+
+    // Titre magazine
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1C1F1D';
+    ctx.font = `500 ${isStory ? 66 : 60}px ${FONT_SERIF}`;
+    const titleStr = `${p.aName || ''} & ${p.bName || ''}`;
+    const titleLines = measureWrappedLines(ctx, titleStr, w - 150, 2);
+    const titleLH = isStory ? 74 : 68;
+    let y = pairHeaderTop + 148;
+    for (const tl of titleLines) {
+      ctx.fillText(tl, w / 2, y);
+      y += titleLH;
+    }
+
+    // Badge verdict
+    const badgeText = `${pal.prefix}${p.label || 'Compatible'}`;
+    ctx.font = `700 24px ${FONT_SANS}`;
+    const bPillW = Math.min(w - 150, ctx.measureText(badgeText).width + 68);
+    const badgeY = y + (titleLines.length > 1 ? 0 : 4);
+    ctx.fillStyle = pal.badgeBg;
+    ctx.beginPath();
+    ctx.roundRect((w - bPillW) / 2, badgeY, bPillW, 56, 28);
+    ctx.fill();
+    ctx.fillStyle = pal.badgeInk;
+    ctx.fillText(badgeText, w / 2, badgeY + 36);
+    y = badgeY + (isStory ? 96 : 82);
+
+    // Construction exacte et dédupliquée des blocs planning
+    const dedupeSteps = (list) => {
+      const out = [];
+      const seen = new Set();
+      for (const item of list) {
+        const clean = String(item || '').trim();
+        const k = clean.toLowerCase();
+        if (!clean || seen.has(k)) continue;
+        seen.add(k);
+        out.push(clean);
+        if (out.length >= 4) break;
+      }
+      return out;
+    };
+
+    const hasEveningAlt = Array.isArray(p.eveningAlt) && p.eveningAlt.length > 0;
+    const rawMorning = Array.isArray(p.morning) ? p.morning : [];
+    const rawEvening = Array.isArray(p.evening) ? p.evening : [];
+    const rawEveningAlt = Array.isArray(p.eveningAlt) ? p.eveningAlt : [];
+
+    const hasSootherInList = (list) =>
+      list.some((name) => /c[eé]ramide|squalane|ecto[iï]ne|centella|apaisant|postbiotique/i.test(String(name || '')));
+
+    let block1;
+    let block2;
+    if (hasEveningAlt) {
+      block1 = {
+        label: '☾  SOIR A',
+        tint: 'rgba(238, 243, 239, 0.92)',
+        accent: '#2F4A3C',
+        steps: dedupeSteps(['Nettoyant doux', ...rawEvening, 'Crème hydratante aux céramides']),
+      };
+      block2 = {
+        label: '☾  SOIR B (EN ALTERNANCE)',
+        tint: 'rgba(251, 245, 234, 0.90)',
+        accent: '#8A4B16',
+        steps: dedupeSteps(['Nettoyant doux', ...rawEveningAlt, 'Crème hydratante aux céramides']),
+      };
+    } else {
+      const nonSpfMorning = rawMorning.filter((name) => !/\bspf\b|solaire/i.test(String(name || '')));
+      const eveningEnd = hasSootherInList(rawEvening) ? [] : ['Crème hydratante aux céramides'];
+      block1 = {
+        label: '☀  MATIN',
+        tint: 'rgba(251, 245, 234, 0.90)',
+        accent: '#8A4B16',
+        steps: dedupeSteps([
+          'Nettoyant doux',
+          ...(nonSpfMorning.length ? nonSpfMorning : ['Sérum hydratant doux']),
+          p.needsSpf ? 'Crème légère + SPF 50+' : 'Crème hydratante + SPF 50+',
+        ]),
+      };
+      block2 = {
+        label: '☾  SOIR',
+        tint: 'rgba(238, 243, 239, 0.92)',
+        accent: '#2F4A3C',
+        steps: dedupeSteps(['Nettoyant doux', ...rawEvening, ...eveningEnd]),
+      };
+    }
+
+    // Mesure précise des hauteurs internes du panneau central
+    const px = 78;
+    const pw = w - 156;
+    const innerPadX = 36;
+    const contentW = pw - innerPadX * 2;
+    const headlineText = String(p.headline || '').trim();
+    const phNoteText = String(p.phNote || '').trim();
+
+    ctx.font = `600 ${isStory ? 31 : 29}px ${FONT_SANS}`;
+    const headlineLines = headlineText ? measureWrappedLines(ctx, headlineText, contentW, 2) : [];
+    const headlineLH = isStory ? 40 : 37;
+
+    ctx.font = `500 21px ${FONT_SANS}`;
+    const phNoteLines = phNoteText ? measureWrappedLines(ctx, phNoteText, contentW - 44, 2) : [];
+    const phNoteLH = 28;
+    const phBoxH = phNoteLines.length ? phNoteLines.length * phNoteLH + 26 : 0;
+
+    const zoneAH = 36 + (headlineLines.length ? headlineLines.length * headlineLH + 14 : 0) + (phBoxH ? phBoxH + 18 : 0);
+
+    const stepGap = isStory ? 48 : 40;
+    const block1H = 68 + block1.steps.length * stepGap + 18;
+    const block2H = 68 + block2.steps.length * stepGap + 18;
+    const blocksGap = 18;
+    const panelPadTop = 32;
+    const panelPadBot = 28;
+    const panelH = panelPadTop + zoneAH + 16 + block1H + blocksGap + block2H + panelPadBot;
+
+    drawGlassPanel(ctx, px, y, pw, panelH, 32, 'rgba(253, 251, 247, 0.93)', 'rgba(47, 74, 60, 0.18)');
+
+    // Zone A : Verdict formulatoire
+    let curY = y + panelPadTop;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6A716C';
+    ctx.font = `700 17px ${FONT_SANS}`;
+    drawTrackedTextLeft(ctx, 'LE VERDICT FORMULATOIRE', px + innerPadX, curY + 18, 2.2);
+    curY += 38;
+
+    if (headlineLines.length) {
+      ctx.fillStyle = '#1C1F1D';
+      ctx.font = `600 ${isStory ? 31 : 29}px ${FONT_SANS}`;
+      for (const hl of headlineLines) {
+        ctx.fillText(hl, px + innerPadX, curY + 22);
+        curY += headlineLH;
+      }
+      curY += 12;
+    }
+
+    if (phNoteLines.length) {
+      ctx.fillStyle = pal.noteBg;
+      ctx.beginPath();
+      ctx.roundRect(px + innerPadX, curY, contentW, phBoxH, 14);
+      ctx.fill();
+      ctx.fillStyle = pal.noteInk;
+      ctx.font = `500 21px ${FONT_SANS}`;
+      let ny = curY + 13 + 20;
+      for (const nl of phNoteLines) {
+        ctx.fillText(nl, px + innerPadX + 22, ny);
+        ny += phNoteLH;
+      }
+      curY += phBoxH + 18;
+    }
+
+    // Fine ligne séparatrice
+    ctx.strokeStyle = 'rgba(47, 74, 60, 0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px + innerPadX, curY);
+    ctx.lineTo(px + pw - innerPadX, curY);
+    ctx.stroke();
+    curY += 18;
+
+    // Zone B : Planning dermatologique
+    const drawPairBlock = (blockY, blockH, blk) => {
+      ctx.fillStyle = blk.tint;
+      ctx.beginPath();
+      ctx.roundRect(px + 24, blockY, pw - 48, blockH, 22);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(47, 74, 60, 0.10)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = blk.accent;
+      ctx.font = `700 19px ${FONT_SANS}`;
+      drawTrackedTextLeft(ctx, blk.label, px + 52, blockY + 38, 2.0);
+
+      blk.steps.forEach((line, idx) => {
+        const sy = blockY + 80 + idx * stepGap;
+        ctx.fillStyle = blk.accent;
+        ctx.beginPath();
+        ctx.arc(px + 68, sy - 8, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FDFBF7';
+        ctx.font = `700 16px ${FONT_SANS}`;
+        ctx.fillText(String(idx + 1), px + 68, sy - 2);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#1C1F1D';
+        ctx.font = `500 ${isStory ? 26 : 25}px ${FONT_SANS}`;
+        const maxTextW = pw - 160;
+        let clean = String(line || '');
+        while (ctx.measureText(clean).width > maxTextW && clean.length > 4) {
+          clean = `${clean.slice(0, -2).trim()}…`;
+        }
+        ctx.fillText(clean, px + 96, sy);
+      });
+    };
+
+    drawPairBlock(curY, block1H, block1);
+    drawPairBlock(curY + block1H + blocksGap, block2H, block2);
+
+    // Bandeau Conseil Routine flottant (seulement si la place au-dessus du footer suffit)
+    const adviceText = String(p.routineAdvice || '').trim();
+    const afterPanelY = y + panelH + (isStory ? 34 : 24);
+    const availableH = footerTop - afterPanelY - 24;
+    if (adviceText && availableH >= 136) {
+      const stripX = px + 14;
+      const stripW = pw - 28;
+      ctx.font = `400 23px ${FONT_SANS}`;
+      const maxAdviceLines = availableH >= 190 ? 3 : 2;
+      const adviceLines = measureWrappedLines(ctx, `« ${adviceText} »`, stripW - 88, maxAdviceLines);
+      const adviceLH = 31;
+      const stripH = Math.min(availableH, 28 + adviceLines.length * adviceLH + 16 + 40 + 24);
+
+      drawGlassPanel(ctx, stripX, afterPanelY, stripW, stripH, 24, 'rgba(253, 251, 247, 0.90)', 'rgba(47, 74, 60, 0.14)');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#2F3631';
+      ctx.font = `400 23px ${FONT_SANS}`;
+      let ay = afterPanelY + 46;
+      for (const al of adviceLines) {
+        ctx.fillText(al, w / 2, ay);
+        ay += adviceLH;
+      }
+
+      const spfText = p.needsSpf ? '☀ SPF 50+ indispensable le matin' : '✦ Barrière cutanée préservée';
+      const spfBg = p.needsSpf ? '#F4E7D8' : '#E3EAE5';
+      const spfInk = p.needsSpf ? '#7A4314' : '#22362C';
+      ctx.font = `700 19px ${FONT_SANS}`;
+      const spfW = Math.min(stripW - 60, ctx.measureText(spfText).width + 44);
+      const spfY = afterPanelY + stripH - 60;
+      ctx.fillStyle = spfBg;
+      ctx.beginPath();
+      ctx.roundRect((w - spfW) / 2, spfY, spfW, 40, 20);
+      ctx.fill();
+      ctx.fillStyle = spfInk;
+      ctx.fillText(spfText, w / 2, spfY + 26);
+    }
+
+    drawFooterSignature(ctx, w, h, 'Vérifiez gratuitement vos actifs sur');
+    return;
+  }
+
+  // --- BRANCHE 3 : GUIDE ROUTINE ACCUEIL ---
   let title = 'Ma routine skincare vérifiée';
   let badge = 'Compatible';
   let badgeBg = '#2F4A3C';
@@ -1049,29 +1319,7 @@ async function drawShareCard() {
   let scoreNum = null;
   let scoreLabel = '';
 
-  if (pageData.page === 'pair' && pageData.pair && Array.isArray(pageData.actives)) {
-    const [a, b] = pageData.actives;
-    title = `${a.name} & ${b.name}`;
-    badge = pageData.pair.label;
-    if (pageData.pair.status === 'eviter') {
-      badgeBg = '#94322B';
-      badgeInk = '#FFFFFF';
-    } else if (pageData.pair.status === 'espacer') {
-      badgeBg = '#9E581E';
-      badgeInk = '#FFFFFF';
-    } else if (pageData.pair.status === 'compatible') {
-      badgeBg = '#E3EAE5';
-      badgeInk = '#22362C';
-    }
-    morningLines = [
-      a.timing === 'matin' || a.timing === 'matin_soir' ? a.name : 'Nettoyant doux + SPF',
-      b.timing === 'matin' ? b.name : 'Crème hydratante',
-    ].slice(0, 3);
-    eveningLines = [
-      a.timing === 'soir' || a.timing === 'matin_soir' ? a.name : 'Crème aux céramides',
-      b.timing === 'soir' ? b.name : 'Hydratation douce',
-    ].slice(0, 3);
-  } else if (currentEval) {
+  if (currentEval) {
     badge = currentEval.overallMeta.label;
     scoreNum = currentEval.barrierScore;
     scoreLabel = currentEval.barrierLabel;
@@ -1159,7 +1407,7 @@ async function drawShareCard() {
     ctx.textAlign = 'left';
     ctx.fillStyle = accent;
     ctx.font = `700 20px ${FONT_SANS}`;
-    drawTrackedText(ctx, label, px + 54 + ctx.measureText(label).width / 2 + 12, blockY + 46, 2.2);
+    drawTrackedTextLeft(ctx, label, px + 54, blockY + 46, 2.2);
 
     const items = (steps.length ? steps : fallback).slice(0, 4);
     const stepGap = isStory ? 54 : 44;
@@ -1215,8 +1463,15 @@ function initShareCardDialog() {
 
   // Pré-charger les fonds éditoriaux discrètement
   if (typeof window !== 'undefined') {
-    const preload =
-      pageData.page === 'dupe-detail' ? '/assets/pin-bg-dupe.jpg' : '/assets/pin-bg-routine.jpg';
+    let preload = '/assets/pin-bg-routine.jpg';
+    if (pageData.page === 'dupe-detail') {
+      preload = '/assets/pin-bg-dupe.jpg';
+    } else if (
+      pageData.page === 'pair' &&
+      (pageData.pair?.status === 'eviter' || pageData.pair?.status === 'espacer')
+    ) {
+      preload = '/assets/pin-bg-caution.jpg';
+    }
     loadPinImage(preload).catch(() => {});
   }
 
@@ -1247,10 +1502,13 @@ function initShareCardDialog() {
     const canvas = document.getElementById('share-card-canvas');
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download =
-      pageData.page === 'dupe-detail' && pageData.dupe
-        ? `formule-claire-dupe-${pageData.dupe.slug}-${currentCardFormat}.png`
-        : `formule-claire-${currentCardFormat}.png`;
+    if (pageData.page === 'dupe-detail' && pageData.dupe) {
+      link.download = `formule-claire-dupe-${pageData.dupe.slug}-${currentCardFormat}.png`;
+    } else if (pageData.page === 'pair' && pageData.pair?.pairSlug) {
+      link.download = `formule-claire-${pageData.pair.pairSlug}-${currentCardFormat}.png`;
+    } else {
+      link.download = `formule-claire-${currentCardFormat}.png`;
+    }
     link.href = canvas.toDataURL('image/png');
     link.click();
     showToast('Fiche PNG téléchargée.');

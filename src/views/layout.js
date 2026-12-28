@@ -207,7 +207,7 @@ export function renderLayout({
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   ${pageDataScript}
-  <script type="module" src="/assets/app.bundle.js?v=6"></script>
+  <script type="module" src="/assets/app.bundle.js?v=7"></script>
 </body>
 </html>`;
 }

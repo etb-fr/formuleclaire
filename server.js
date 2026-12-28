@@ -23,6 +23,7 @@ import {
   updateAffiliateConfig,
 } from './src/services/firestoreService.js';
 import {
+  evaluateRoutine,
   getPairCompatibility,
   makePairSlug,
   parsePairSlug,
@@ -209,6 +210,7 @@ app.get('/melanger/:pairSlug', async (req, res) => {
   const activeA = activeMap.get(parsed.a);
   const activeB = activeMap.get(parsed.b);
   const compatibility = getPairCompatibility(activeA, activeB);
+  const evalRes = evaluateRoutine([activeA.slug, activeB.slug], activeMap);
   const relatedDupes = dupes.filter((d) => d.activeSlug === activeA.slug || d.activeSlug === activeB.slug).slice(0, 4);
   const baseUrl = getBaseUrl(req);
 
@@ -250,7 +252,22 @@ app.get('/melanger/:pairSlug', async (req, res) => {
     pageData: {
       page: 'pair',
       actives: [activeA, activeB],
-      pair: { aSlug: activeA.slug, bSlug: activeB.slug, status: compatibility.status, label: compatibility.meta.label },
+      pair: {
+        aSlug: activeA.slug,
+        bSlug: activeB.slug,
+        aName: activeA.name,
+        bName: activeB.name,
+        pairSlug: parsed.canonical,
+        status: compatibility.status,
+        label: compatibility.meta.label,
+        headline: compatibility.headline,
+        routineAdvice: compatibility.routineAdvice,
+        phNote: compatibility.phNote,
+        needsSpf: Boolean(activeA.photosensitizing || activeB.photosensitizing),
+        morning: evalRes.morning.map((x) => x.name),
+        evening: evalRes.evening.map((x) => x.name),
+        eveningAlt: evalRes.eveningAlt.map((x) => x.name),
+      },
     },
     body: renderPairPage({ activeA, activeB, compatibility, relatedDupes, actives }),
   });
