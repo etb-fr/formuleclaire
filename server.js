@@ -22,6 +22,8 @@ import {
   deleteDupe,
   updateActive,
   updateAffiliateConfig,
+  getIndexNowState,
+  markIndexNowSubmitted,
 } from './src/services/firestoreService.js';
 import {
   evaluateRoutine,
@@ -692,9 +694,114 @@ app.put('/api/admin/affiliate', requireAdmin, async (req, res) => {
   }
 });
 
+const INDEXNOW_KEY = String(process.env.INDEXNOW_KEY || 'fc2026indexnow8a4e91c2b74d6ea3f0').trim();
+const CANONICAL_HOST = 'formuleclaire.cloud.run';
+
+function buildSitemapPaths(actives, dupes) {
+  const urls = ['/', '/actifs', '/dupes', '/routines', '/guides', '/mentions-legales'];
+  for (const a of actives) {
+    urls.push(`/actifs/${a.slug}`);
+  }
+  for (let i = 0; i < actives.length; i += 1) {
+    for (let j = i + 1; j < actives.length; j += 1) {
+      urls.push(`/melanger/${makePairSlug(actives[i].slug, actives[j].slug)}`);
+    }
+  }
+  for (const d of dupes) {
+    urls.push(`/dupes/${d.slug}`);
+  }
+  for (const r of ROUTINE_GUIDES) {
+    urls.push(`/routines/${r.slug}`);
+  }
+  for (const g of SEO_GUIDES) {
+    urls.push(`/guides/${g.slug}`);
+  }
+  return urls;
+}
+
+async function submitUrlsToIndexNow(paths) {
+  const uniquePaths = Array.from(
+    new Set((paths || []).map((p) => String(p || '').trim()).filter((p) => p.startsWith('/')))
+  ).slice(0, 10_000);
+  if (!uniquePaths.length) {
+    return { ok: false, status: 400, count: 0, body: 'Empty urlList' };
+  }
+  const urlList = uniquePaths.map((p) => `https://${CANONICAL_HOST}${p}`);
+  const payload = {
+    host: CANONICAL_HOST,
+    key: INDEXNOW_KEY,
+    keyLocation: `https://${CANONICAL_HOST}/${INDEXNOW_KEY}.txt`,
+    urlList,
+  };
+  const resp = await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await resp.text().catch(() => '');
+  return {
+    ok: resp.status === 200 || resp.status === 202,
+    status: resp.status,
+    count: urlList.length,
+    body: body.slice(0, 500),
+  };
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    if (typeof t.unref === 'function') t.unref();
+  });
+}
+
+async function runInitialIndexNowSync() {
+  try {
+    const state = await getIndexNowState();
+    if ((state?.version || 0) >= 1) {
+      return;
+    }
+    await sleep(10_000);
+    const keyUrl = `https://${CANONICAL_HOST}/${INDEXNOW_KEY}.txt`;
+    let verified = false;
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        const check = await fetch(keyUrl, { signal: AbortSignal.timeout(10_000) });
+        const text = (await check.text()).trim();
+        if (check.status === 200 && text === INDEXNOW_KEY) {
+          verified = true;
+          break;
+        }
+        console.warn(`IndexNow key check attempt ${attempt} failed: HTTP ${check.status}`);
+      } catch (err) {
+        console.warn(`IndexNow key check attempt ${attempt} error:`, err.message);
+      }
+      if (attempt < 2) await sleep(10_000);
+    }
+    if (!verified) {
+      console.warn('IndexNow initial sync aborted: key file not yet live on canonical host.');
+      return;
+    }
+    const [actives, dupes] = await Promise.all([getActives(), getDupes()]);
+    const paths = buildSitemapPaths(actives, dupes);
+    const result = await submitUrlsToIndexNow(paths);
+    if (result.ok) {
+      await markIndexNowSubmitted({ version: 1, status: result.status, urlCount: result.count });
+      console.log(`IndexNow initial sync succeeded: HTTP ${result.status} (${result.count} URLs).`);
+    } else {
+      console.warn(`IndexNow initial sync failed: HTTP ${result.status} ${result.body}`);
+    }
+  } catch (err) {
+    console.warn('IndexNow initial sync error:', err.message);
+  }
+}
+
 app.post('/api/admin/dupes', requireAdmin, async (req, res) => {
   try {
     const saved = await upsertDupe(req.body || {});
+    if (process.env.K_SERVICE) {
+      submitUrlsToIndexNow(['/dupes', `/dupes/${saved.slug}`]).catch(() => {});
+    }
     return res.json({ ok: true, dupe: saved });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: err.message });
@@ -722,13 +829,38 @@ app.delete('/api/admin/dupes/:slug', requireAdmin, async (req, res) => {
 app.put('/api/admin/actives/:slug', requireAdmin, async (req, res) => {
   try {
     const saved = await updateActive(req.params.slug, req.body || {});
+    if (process.env.K_SERVICE) {
+      submitUrlsToIndexNow(['/actifs', `/actifs/${saved.slug}`]).catch(() => {});
+    }
     return res.json({ ok: true, active: saved });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: err.message });
   }
 });
 
-// --- SEO : SITEMAP & ROBOTS ---
+app.post('/api/admin/indexnow', requireAdmin, async (req, res) => {
+  try {
+    const requested = Array.isArray(req.body?.paths) ? req.body.paths : [];
+    let paths = requested;
+    if (!paths.length) {
+      const [actives, dupes] = await Promise.all([getActives(), getDupes()]);
+      paths = buildSitemapPaths(actives, dupes);
+    }
+    const result = await submitUrlsToIndexNow(paths);
+    if (result.ok && !requested.length) {
+      await markIndexNowSubmitted({ version: 1, status: result.status, urlCount: result.count }).catch(() => {});
+    }
+    return res.status(result.ok ? 200 : 502).json(result);
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// --- SEO : INDEXNOW, SITEMAP & ROBOTS ---
+
+app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => {
+  res.type('text/plain; charset=utf-8').send(INDEXNOW_KEY);
+});
 
 app.get('/robots.txt', (req, res) => {
   const baseUrl = getBaseUrl(req);
@@ -738,25 +870,7 @@ app.get('/robots.txt', (req, res) => {
 app.get('/sitemap.xml', async (req, res) => {
   const [actives, dupes] = await Promise.all([getActives(), getDupes()]);
   const baseUrl = getBaseUrl(req);
-  const urls = ['/', '/actifs', '/dupes', '/routines', '/guides', '/mentions-legales'];
-
-  for (const a of actives) {
-    urls.push(`/actifs/${a.slug}`);
-  }
-  for (let i = 0; i < actives.length; i += 1) {
-    for (let j = i + 1; j < actives.length; j += 1) {
-      urls.push(`/melanger/${makePairSlug(actives[i].slug, actives[j].slug)}`);
-    }
-  }
-  for (const d of dupes) {
-    urls.push(`/dupes/${d.slug}`);
-  }
-  for (const r of ROUTINE_GUIDES) {
-    urls.push(`/routines/${r.slug}`);
-  }
-  for (const g of SEO_GUIDES) {
-    urls.push(`/guides/${g.slug}`);
-  }
+  const urls = buildSitemapPaths(actives, dupes);
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map((u) => `  <url><loc>${baseUrl}${u}</loc></url>`)
@@ -788,4 +902,7 @@ ensureSeeded().catch(() => {});
 
 app.listen(port, host, () => {
   console.log(`Formule Claire listening on http://localhost:${port}`);
+  if (process.env.K_SERVICE) {
+    runInitialIndexNowSync().catch(() => {});
+  }
 });

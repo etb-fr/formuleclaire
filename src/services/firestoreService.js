@@ -892,3 +892,35 @@ export async function getTopPages(limitCount = 15) {
     return [];
   }
 }
+
+// --- ÉTAT INDEXNOW (SOUMISSION INITIALE IDEMPOTENTE) ---
+
+export async function getIndexNowState() {
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection('siteMeta').doc('indexNow').get();
+    if (!snap.exists) return null;
+    const d = snap.data() || {};
+    return {
+      version: Number(d.version || 0),
+      status: Number(d.status || 0),
+      urlCount: Number(d.urlCount || 0),
+    };
+  } catch (err) {
+    console.warn('Lecture siteMeta/indexNow échouée:', err.message);
+    return null;
+  }
+}
+
+export async function markIndexNowSubmitted({ version = 1, status = 200, urlCount = 0 }) {
+  const db = getAdminDb();
+  await db.collection('siteMeta').doc('indexNow').set(
+    {
+      version: Number(version) || 1,
+      status: Number(status) || 0,
+      urlCount: Math.max(0, Math.round(Number(urlCount) || 0)),
+      submittedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
