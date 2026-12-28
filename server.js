@@ -166,7 +166,7 @@ app.get('/', async (req, res) => {
   const html = renderLayout({
     title: 'Formule Claire — Vérificateur skincare & Dupes d’actifs',
     description:
-      'Vérifiez gratuitement si vos actifs skincare sont compatibles (rétinol, vitamine C, niacinamide, PDRN, ectoïne…), calculez votre score barrière cutanée et comparez les meilleurs dupes.',
+      'Vérifie gratuitement si tes actifs skincare sont compatibles (rétinol, vitamine C, niacinamide, PDRN, ectoïne…), calcule ton score barrière cutanée et compare les meilleurs dupes.',
     canonicalPath: '/',
     baseUrl,
     activeNav: 'verifier',
@@ -321,7 +321,7 @@ app.get('/actifs/:slug', async (req, res) => {
   const relatedDupes = dupes.filter((d) => d.activeSlug === active.slug);
   const html = renderLayout({
     title: `${active.name} : bienfaits, dosage et compatibilités`,
-    description: `${active.shortBenefit} Découvrez avec quels actifs mélanger ${active.name} et lesquels éviter.`,
+    description: `${active.shortBenefit} Découvre avec quels actifs mélanger ${active.name} et lesquels éviter.`,
     canonicalPath,
     baseUrl: getBaseUrl(req),
     activeNav: 'actifs',
@@ -561,7 +561,7 @@ app.get('/trousse', async (req, res) => {
   const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
   const html = renderLayout({
     title: 'Ma Trousse Skincare',
-    description: 'Enregistrez vos routines skincare personnelles et vérifiez instantanément chaque nouvel actif.',
+    description: 'Enregistre tes routines skincare personnelles et vérifie instantanément chaque nouvel actif.',
     canonicalPath: '/trousse',
     baseUrl: getBaseUrl(req),
     activeNav: 'trousse',

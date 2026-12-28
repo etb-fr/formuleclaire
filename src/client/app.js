@@ -188,8 +188,8 @@ async function ensureSignedIn() {
     ) {
       showAuthFallback(
         code === 'auth/unauthorized-domain'
-          ? 'Ce domaine doit être autorisé ou ouvert dans le navigateur principal. Patientez quelques instants puis rechargez la page.'
-          : 'La fenêtre de connexion a été bloquée ou fermée. Utilisez le bouton ci-dessous pour ouvrir la page dans votre navigateur.'
+          ? 'Ce domaine doit être autorisé ou ouvert dans ton navigateur principal. Patiente quelques instants puis recharge la page.'
+          : 'La fenêtre de connexion a été bloquée ou fermée. Utilise le bouton ci-dessous pour ouvrir la page dans ton navigateur.'
       );
       return null;
     }
@@ -303,7 +303,7 @@ function initChecker() {
     // Tray
     if (trayEl) {
       if (!currentEval.selectedActives.length) {
-        trayEl.innerHTML = '<span class="selected-tray-empty">Sélectionnez au moins 2 actifs ou recherchez un produit ci-dessus.</span>';
+        trayEl.innerHTML = '<span class="selected-tray-empty">Sélectionne au moins 2 actifs ou recherche un produit ci-dessus.</span>';
       } else {
         trayEl.innerHTML = currentEval.selectedActives
           .map(
@@ -377,7 +377,7 @@ function initChecker() {
     const pairsEl = document.getElementById('pair-results');
     if (pairsEl) {
       if (!currentEval.pairs.length) {
-        pairsEl.innerHTML = '<li class="pair-result-card"><p class="pair-result-body">Ajoutez un deuxième actif pour voir la compatibilité détaillée.</p></li>';
+        pairsEl.innerHTML = '<li class="pair-result-card"><p class="pair-result-body">Ajoute un deuxième actif pour voir la compatibilité détaillée.</p></li>';
       } else {
         pairsEl.innerHTML = currentEval.pairs
           .map(
@@ -609,7 +609,7 @@ function initChecker() {
   const saveBtn = document.getElementById('save-routine-btn');
   saveBtn?.addEventListener('click', async () => {
     if (!selectedSlugs.length) {
-      showToast('Sélectionnez au moins un actif avant de sauvegarder.');
+      showToast('Sélectionne au moins un actif avant de sauvegarder.');
       return;
     }
     const user = await ensureSignedIn();
@@ -1051,7 +1051,7 @@ async function drawShareCard() {
       ctx.fillText(commText, w / 2, Math.max(endY + 31, y + 125));
     }
 
-    drawFooterSignature(ctx, w, h, 'Comparez gratuitement les dupes sur');
+    drawFooterSignature(ctx, w, h, 'Compare gratuitement les dupes sur');
     return;
   }
 
@@ -1305,7 +1305,7 @@ async function drawShareCard() {
       ctx.fillText(spfText, w / 2, spfY + 26);
     }
 
-    drawFooterSignature(ctx, w, h, 'Vérifiez gratuitement vos actifs sur');
+    drawFooterSignature(ctx, w, h, 'Vérifie gratuitement tes actifs sur');
     return;
   }
 
@@ -1451,7 +1451,7 @@ async function drawShareCard() {
     ['Nettoyant doux', 'Crème hydratante céramides']
   );
 
-  drawFooterSignature(ctx, w, h, 'Vérifiez gratuitement vos actifs sur');
+  drawFooterSignature(ctx, w, h, 'Vérifie gratuitement tes actifs sur');
 }
 
 function initShareCardDialog() {
@@ -1523,7 +1523,7 @@ function initShareCardDialog() {
       await navigator.clipboard.writeText(url);
       showToast('Lien copié.');
     } catch {
-      showToast('Copiez le lien depuis la barre d’adresse.');
+      showToast('Copie le lien depuis la barre d’adresse.');
     }
   });
 }
@@ -1607,7 +1607,7 @@ function initDupesInteractions() {
             summary.textContent = `${prefix} · ${pct}% d’accord (${total})`;
           }
         }
-        showToast('Merci pour votre avis.');
+        showToast('Merci pour ton avis.');
       } catch {
         showToast('Erreur réseau lors du vote.');
       }
@@ -1759,7 +1759,7 @@ async function loadTrousse(user) {
 document.getElementById('trousse-signin-btn')?.addEventListener('click', ensureSignedIn);
 document.getElementById('trousse-signout-btn')?.addEventListener('click', async () => {
   await signOut(auth);
-  showToast('Vous êtes déconnecté.');
+  showToast('Tu es déconnecté·e.');
 });
 
 // --- PANNEAU ADMIN MOBILE ---

@@ -2,52 +2,52 @@ export const SEO_GUIDES = [
   {
     slug: 'dupes-rhode-skincare-france',
     kicker: 'Comparatif dupes · France',
-    readTime: '4 min de lecture',
+    readTime: '3 min de lecture',
     updatedLabel: 'Mis à jour décembre 2026',
     title: 'Meilleurs dupes Rhode Skincare en France : comparatif au 10 ml',
     metaTitle: 'Meilleurs dupes Rhode Skincare en France (prix au 10 ml)',
     description:
-      'Quelles sont les meilleures alternatives à Rhode Glazing Milk et aux soins barrière viraux disponibles en France ? Comparatif indépendant des actifs, textures et prix au 10 ml.',
+      'Quelles alternatives à Rhode Glazing Milk choisir en France ? Comparatif honnête des textures, des céramides et du vrai prix au 10 ml.',
     lead:
-      'L’effet « cloudglow » de Rhode a envahi les réseaux, mais ses flacons restent chers et compliqués à réassortir en France. Voici les vraies alternatives formulées autour des mêmes céramides et actifs barrière, comparées au prix exact pour 10 ml.',
+      'L’effet « cloudglow » de Rhode est partout sur les réseaux. Même si la marque est désormais vendue en France chez Sephora, son flacon reste cher (environ 38 €) et souvent en rupture. Voici les meilleures alternatives aux céramides, comparées au prix exact pour 10 ml.',
     keyTakeaway:
-      'Pour retrouver l’essence lactée Glazing Milk sans payer 38 €, Byoma Hydrating Milky Toner offre le meilleur rapport texture / céramides / prix au 10 ml (1,06 €/10 ml contre 2,71 €/10 ml, soit -61 %).',
+      'Pour retrouver l’effet lait hydratant du Glazing Milk sans payer 38 €, Byoma Hydrating Milky Toner offre le meilleur rapport texture / céramides / prix au 10 ml (environ 1,06 €/10 ml contre 2,71 €/10 ml, soit -61 %).',
     sections: [
       {
         heading: '1. Pourquoi tout le monde cherche un dupe du Glazing Milk ?',
         paragraphs: [
-          'Le succès du Glazing Milk repose sur un trio simple : des céramides pour renforcer la barrière cutanée, des humectants qui gorgent la peau d’eau et une texture lactée fluide qui donne un éclat souple immédiatement sous le maquillage.',
-          'Bonne nouvelle côté formulation : aucune de ces molécules n’est exclusive. On les retrouve aujourd’hui dans plusieurs marques facilement livrables en France à un prix divisé par deux ou trois.',
+          'Le secret du Glazing Milk tient en trois choses : des céramides (les lipides naturels qui protègent la peau), des ingrédients qui retiennent l’eau (glycérine, acide hyaluronique) et une texture laiteuse qui donne tout de suite un fini rebondi sous le maquillage.',
+          'La bonne nouvelle : aucune de ces molécules n’est exclusive. On les retrouve dans des soins très accessibles en France, souvent deux à trois fois moins chers au 10 ml.',
         ],
       },
       {
-        heading: '2. Comment nous comparons les alternatives',
+        heading: '2. Comment on compare les alternatives',
         paragraphs: [
-          'Plutôt que de juger uniquement le prix affiché sur l’étiquette, chaque comparatif sur Formule Claire calcule le coût réel aux 10 ml, vérifie la présence effective des actifs clés et intègre les retours de la communauté.',
+          'Une étiquette moins chère ne veut pas toujours dire meilleure affaire si le flacon est minuscule. Sur Formule Claire, on regarde trois critères concrets :',
         ],
         bullets: [
-          'Même fonction barrière : céramides, acides gras, panthénol ou acide hyaluronique.',
-          'Fini lumineux non gras : adapté sous une crème solaire SPF 50+ ou un fond de teint léger.',
-          'Disponibilité réelle en France sans frais de douane cachés.',
+          'Le vrai prix ramené aux 10 ml.',
+          'La présence des mêmes actifs barrière (céramides, panthénol, glycérine, acide hyaluronique).',
+          'Le fini sur la peau : doux, lumineux et sans effet gras sous le SPF ou le maquillage.',
         ],
       },
       {
-        heading: '3. Quelle alternative choisir selon ton type de peau ?',
+        heading: '3. Quelle alternative choisir selon ta peau ?',
         paragraphs: [
-          'Chaque peau ne réagit pas de la même façon aux essences lactées. Voici le repère rapide avant de cliquer :',
+          'Voici le repère rapide pour ne pas acheter un flacon qui ne te convient pas :',
         ],
         bullets: [
-          'Peau normale à mixte : Byoma Hydrating Milky Toner (150 ml) — léger, vite absorbé, fini satiné.',
-          'Peau très sèche ou fragilisée par le rétinol : Byoma Barrier+ Repair Treatment le soir pour sceller l’hydratation.',
-          'Budget ultra-serré / grand format corps & visage : CeraVe Lait Hydratant (236 ml) aux 3 céramides essentiels.',
-          'Objectif éclat sans nacres ni parfum fort : Byoma Brightening Serum à la niacinamide.',
+          'Peau normale à mixte : Byoma Hydrating Milky Toner (150 ml) — fluide, vite absorbé, fini satiné.',
+          'Peau très sèche ou irritée par le rétinol : Byoma Barrier+ Repair Treatment le soir pour renforcer la peau.',
+          'Tout petit budget / format visage & corps : CeraVe Lait Hydratant (236 ml) aux 3 céramides essentiels.',
+          'Envie d’éclat sans parfum fort : Byoma Brightening Serum à la niacinamide.',
         ],
       },
       {
-        heading: '4. Intégrer un dupe lacté dans ta routine sans erreur',
+        heading: '4. Comment l’utiliser dans ta routine',
         paragraphs: [
-          'L’essence lactée s’applique toujours sur peau propre, juste après le nettoyage et avant un sérum plus riche ou une crème. Parce qu’elle ne contient pas d’exfoliant acide, elle se marie facilement avec le rétinol, la niacinamide ou la vitamine C le matin.',
-          'Si tu utilises un actif puissant le soir, superposer un toner aux céramides en couche tampon aide à réduire les tiraillements et à préserver ta barrière cutanée.',
+          'Pose ton essence lactée juste après le nettoyage, sur peau propre, en tapotant avec les doigts. Enchaîne ensuite avec ton sérum et ta crème.',
+          'Comme elle ne contient pas d’acide fort, elle va avec tout : rétinol le soir, niacinamide, acide hyaluronique ou vitamine C le matin.',
         ],
       },
     ],
@@ -65,66 +65,65 @@ export const SEO_GUIDES = [
     faq: [
       {
         q: 'Byoma Hydrating Milky Toner est-il vraiment proche de Rhode Glazing Milk ?',
-        a: 'Oui sur l’usage quotidien : les deux apportent une hydratation lactée immédiate aux céramides pour lisser le grain de peau avant le maquillage. Byoma est légèrement plus fluide et revient à environ 1,06 € les 10 ml contre 2,71 € pour Rhode.',
+        a: 'Oui au quotidien : les deux misent sur une texture lactée aux céramides pour hydrater et lisser la peau avant le maquillage. Byoma est un peu plus fluide et coûte environ 1,06 € les 10 ml contre 2,71 € pour Rhode.',
       },
       {
         q: 'Peut-on utiliser un toner lacté aux céramides avec du rétinol ?',
-        a: 'Oui, c’est même une synergie idéale. Appliqué juste avant ou après un sérum au rétinol, il limite la sécheresse et les rougeurs de début de traitement.',
+        a: 'Oui, c’est même une super idée. Posé avant ou après ton rétinol, il aide à éviter que la peau tiraille ou pèle.',
       },
       {
         q: 'Faut-il rincer une essence lactée ?',
-        a: 'Non. Elle se tapote directement du bout des doigts sur peau propre, puis on enchaîne avec son sérum, sa crème ou son SPF.',
+        a: 'Non. Tu la tapotes directement sur peau propre avec les mains, puis tu passes à ton sérum, ta crème ou ton SPF.',
       },
     ],
   },
   {
     slug: 'routine-k-beauty-petit-budget-amazon',
     kicker: 'Guide routine · K-Beauty',
-    readTime: '4 min de lecture',
+    readTime: '3 min de lecture',
     updatedLabel: 'Mis à jour décembre 2026',
-    title: 'Routine K-Beauty petit budget en France (moins de 45 €) : les 4 essentiels',
-    metaTitle: 'Routine K-Beauty petit budget en France : 4 essentiels validés',
+    title: 'Routine K-Beauty petit budget en France : dès 34 € pour bien démarrer',
+    metaTitle: 'Routine K-Beauty petit budget en France (dès 34 €)',
     description:
-      'Construis une routine skincare coréenne complète et douce sans dépasser ton budget : Centella, PDRN, BHA doux et solaire SPF 50+ sans traces blanches.',
+      'Construis une routine coréenne simple et douce sans te ruiner : 2 essentiels dès 34 €, ou 4 soins ciblés (Centella, PDRN 280 ml, BHA doux et SPF 50+).',
     lead:
-      'La skincare coréenne mise d’abord sur la tolérance, l’hydratation en couches fines et la protection solaire quotidienne. Inutile d’acheter 10 étapes : 4 flacons ciblés suffisent pour une routine efficace et apaisante à petit prix.',
+      'Inutile d’empiler 10 étapes : la skincare coréenne fonctionne surtout grâce à la douceur, l’hydratation et la crème solaire. Tu peux démarrer avec 2 essentiels autour de 34 €, puis ajouter 1 ou 2 soins ciblés selon ta peau.',
     keyTakeaway:
-      'Si tu ne devais commencer que par deux produits K-Beauty : un solaire invisible SPF 50+ (Beauty of Joseon Relief Sun) le matin et un soin apaisant pur (SKIN1004 Centella Ampoule) matin et soir.',
+      'Le meilleur combo de départ (~34 € les 2) : le solaire invisible Beauty of Joseon Relief Sun SPF 50+ le matin et l’ampoule apaisante SKIN1004 Centella matin et soir. Si tu prends les 4 soins ci-dessous, compte plutôt ~72 € au total mais avec des formats XXL qui durent plusieurs mois.',
     sections: [
       {
-        heading: '1. La logique K-Beauty qui fait vraiment la différence',
+        heading: '1. Pourquoi la K-Beauty plaît autant aux peaux sensibles ?',
         paragraphs: [
-          'Contrairement aux routines occidentales souvent trop concentrées en acides décapants, la philosophie coréenne privilégie la régularité : apaiser la barrière cutanée d’abord, traiter les imperfections ou le teint terne ensuite.',
-          'Résultat : moins de rougeurs de rebond, une peau plus lumineuse et des flacons souvent plus généreux (100 à 150 ml pour les toners et exfoliants doux).',
+          'Là où certaines routines misent sur des acides très forts, les marques coréennes protègent d’abord la barrière de la peau : apaiser les rougeurs, hydrater par couches fines et protéger des UV tous les jours.',
+          'Résultat : une peau plus calme et plus lumineuse, avec des formats généreux (100 ml à 280 ml sur les toners).',
         ],
       },
       {
-        heading: '2. Les 4 étapes essentielles matin & soir',
+        heading: '2. Comment composer ton panier selon ton budget',
         paragraphs: [
-          'Voici la structure la plus simple et la plus facile à tenir sur la durée, avec les actifs compatibles :',
+          'Pas besoin de tout acheter d’un coup. Avance étape par étape :',
         ],
         bullets: [
-          'Matin 1 — Hydrater & apaiser : toner PDRN + B5 ou ampoule à la Centella asiatica sur peau propre.',
-          'Matin 2 — Protéger : solaire coréen SPF 50+ fini satiné (remplace souvent la crème de jour sur peau mixte).',
-          'Soir 1 — Désincruster (2 à 3 fois/semaine) : BHA doux (betaine salicylate) sur les pores et points noirs.',
-          'Soir 2 — Réparer : ampoule Centella asiatica + hydratation légère pour calmer la peau pendant la nuit.',
+          'Base 2 soins (~34 €) : solaire SPF 50+ Beauty of Joseon le matin + ampoule Centella SKIN1004 matin et soir.',
+          'Option éclat & rebond (~53 € les 3) : ajoute le grand toner COSRX 5 PDRN B5 (280 ml — il dure des mois !).',
+          'Option pores & points noirs (~72 € les 4) : complète avec le COSRX BHA (dosé à 0,9 % de salicylate de bétaïne en version européenne, plus doux que la version coréenne à 4 %).',
         ],
       },
       {
-        heading: '3. Pourquoi le format toner PDRN 150 ml est devenu le bon plan 2027',
+        heading: '3. Pourquoi le toner PDRN 280 ml est plus rentable qu’un sérum',
         paragraphs: [
-          'Le PDRN est l’actif K-Beauty le plus recherché pour l’effet peau rebondie. Les sérums en 30 ml grimpent vite autour de 30–35 €, alors que la version toner COSRX 5 PDRN B5 en 150 ml permet de tester la tendance tout en divisant largement le coût aux 10 ml.',
+          'Le PDRN est la star coréenne du moment pour l’effet peau rebondie. Les sérums en 30 ml tournent vite autour de 30–35 € (soit plus de 10 € les 10 ml), alors que le grand flacon COSRX 5 PDRN B5 de 280 ml autour de 19,50 € fait tomber le prix à environ 0,70 € les 10 ml.',
         ],
       },
       {
-        heading: '4. Erreurs fréquentes à éviter en commandant',
+        heading: '4. L’erreur à éviter en recevant tes nouveaux soins',
         paragraphs: [
-          'Introduire 4 nouveaux produits le même soir est le meilleur moyen de ne pas savoir lequel provoque des petits boutons.',
+          'Ne teste jamais 4 nouveaux produits le même soir : si tu fais une réaction, tu ne sauras pas lequel est en cause.',
         ],
         bullets: [
-          'Ajoute un seul nouveau soin toutes les 1 à 2 semaines.',
-          'Évite de superposer le BHA avec du rétinol le même soir.',
-          'Conserve toujours une photo ou note du nom exact du produit et de sa contenance.',
+          'Ajoute un seul nouveau flacon toutes les 1 à 2 semaines.',
+          'Ne superpose pas le BHA avec du rétinol le même soir.',
+          'Vérifie toujours la version européenne (en France, certains dosages coréens sont adaptés à la réglementation UE).',
         ],
       },
     ],
@@ -142,61 +141,61 @@ export const SEO_GUIDES = [
     faq: [
       {
         q: 'Le solaire Beauty of Joseon laisse-t-il des traces blanches ?',
-        a: 'Non. Grâce à ses filtres organiques nouvelle génération, il s’étale comme une crème hydratante légère sans film blanc ni effet collant sous le maquillage.',
+        a: 'Non. Il s’étale comme une crème légère, sans film blanc ni effet collant, et tient très bien sous le maquillage.',
       },
       {
-        q: 'COSRX BHA Blackhead Power Liquid convient-il aux peaux sensibles ?',
-        a: 'Oui, car il utilise du betaine salicylate plus doux que l’acide salicylique pur à 2 %. Commence à 2 soirs par semaine pour observer ta tolérance.',
+        q: 'Le COSRX BHA convient-il si ma peau est sensible ?',
+        a: 'Oui, surtout la version vendue en France (0,9 % de salicylate de bétaïne, plus douce que la version US/Corée à 4 %). Commence par 2 soirs par semaine pour voir comment ta peau réagit.',
       },
       {
-        q: 'Peut-on associer Centella asiatica et PDRN ?',
-        a: 'Parfaitement : les deux actifs sont apaisants et soutiennent la barrière cutanée. Aucun risque de conflit de pH.',
+        q: 'Peut-on mélanger Centella asiatica et PDRN ?',
+        a: 'Oui sans problème. Les deux apaisent et hydratent la peau, sans aucun risque d’irritation.',
       },
     ],
   },
   {
     slug: 'skin-cycling-debutante-programme-4-soirs',
-    kicker: 'Méthode dermatologique · Planning',
-    readTime: '5 min de lecture',
+    kicker: 'Planning simple · 4 soirs',
+    readTime: '4 min de lecture',
     updatedLabel: 'Mis à jour décembre 2026',
-    title: 'Skin cycling débutante : programme complet sur 4 soirs + soins compatibles',
-    metaTitle: 'Skin cycling débutante : programme 4 soirs & produits compatibles',
+    title: 'Skin cycling débutante : le planning 4 soirs facile à suivre',
+    metaTitle: 'Skin cycling débutante : programme 4 soirs & soins compatibles',
     description:
-      'Découvre le calendrier exact du skin cycling sur 4 soirs pour utiliser exfoliant AHA et rétinol sans brûler ta barrière cutanée, avec les meilleures alternatives accessibles.',
+      'Le calendrier simple sur 4 soirs pour utiliser un exfoliant AHA et du rétinol sans irriter ta peau, avec des alternatives accessibles en France.',
     lead:
-      'Le skin cycling consiste à alterner actifs puissants et nuits de récupération au lieu de tout superposer. C’est la méthode la plus fiable pour lisser le grain de peau, réduire les imperfections et limiter les rougeurs.',
+      'Le skin cycling, c’est simplement l’art d’alterner les actifs forts et les soirs de pause au lieu de tout empiler. Résultat : une peau plus lisse et moins de boutons, sans rougeurs ni peau qui pèle.',
     keyTakeaway:
-      'La règle d’or du skin cycling : 1 soir exfoliation chimique, 1 soir rétinoïde (rétinol ou rétinal), puis 2 soirs 100 % récupération (céramides, centella ou ectoïne). Et un SPF 50+ chaque matin.',
+      'Retiens le cycle sur 4 soirs : 1 soir exfoliant doux, 1 soir rétinol (ou rétinal), puis 2 soirs 100 % hydratation et repos. Et crème solaire SPF 50+ chaque matin.',
     sections: [
       {
-        heading: '1. Le calendrier exact sur 4 soirs',
+        heading: '1. Le planning exact sur 4 soirs',
         paragraphs: [
-          'Applique toujours tes actifs sur peau propre et parfaitement sèche le soir, puis termine par une crème hydratante douce.',
+          'Applique tes soins le soir sur peau propre et bien sèche, puis termine toujours par ta crème hydratante.',
         ],
         bullets: [
-          'Soir 1 — Exfoliation : acide glycolique (AHA 7 %) ou acide lactique doux pour débarrasser la surface des cellules mortes.',
-          'Soir 2 — Renouvellement : rétinol encapsulé (débutante) ou rétinal 0,05 % (intermédiaire) — une noisette ou 3 gouttes suffisent.',
-          'Soir 3 — Récupération : zéro acide fort, uniquement céramides, acide hyaluronique et crème barrière réparatrice.',
-          'Soir 4 — Récupération : même routine cocon pour renforcer le film hydrolipidique avant de recommencer au Soir 1.',
+          'Soir 1 — Exfoliation : acide glycolique (7 %) ou acide lactique doux pour lisser la surface de la peau et raviver l’éclat.',
+          'Soir 2 — Rétinoïde : rétinol doux (jusqu’à 0,3 % max en Europe) ou rétinal 0,05 %. La taille d’un petit pois suffit.',
+          'Soir 3 — Pause & réparation : aucun acide fort. Juste hydratation, céramides et crème cocon.',
+          'Soir 4 — Pause & réparation : même routine douce pour laisser ta peau se reposer avant de recommencer au Soir 1.',
         ],
       },
       {
-        heading: '2. Pourquoi ça évite la « purge » incontrôlable et les rougeurs',
+        heading: '2. Pourquoi c’est mieux que tout mettre le même soir ?',
         paragraphs: [
-          'Superposer AHA et rétinol le même soir cumule deux actions kératolytiques intenses. La barrière cutanée se fissure, la peau tire, brille paradoxalement et réagit à tout.',
-          'En laissant deux nuits de repos complètes après chaque cycle, la peau profite des bénéfices du renouvellement cellulaire tout en reconstituant ses lipides.',
+          'Si tu poses un acide exfoliant ET du rétinol le même soir, ta peau est doublement décapée. Elle se met à tirer, rougir, peler… et parfois à faire encore plus de petits boutons.',
+          'Les 2 soirs de repos laissent le temps à ta barrière protectrice naturelle de se reconstruire.',
         ],
       },
       {
-        heading: '3. Et le matin pendant un skin cycling ?',
+        heading: '3. Et le matin, tu fais quoi ?',
         paragraphs: [
-          'Garde une routine du matin stable et courte : nettoyant doux (ou rinçage à l’eau fraîche), hydratation légère ou vitamine C si ta peau la tolère déjà bien, et impérativement un SPF 30 à 50+ tous les matins sans exception.',
+          'Garde ça ultra simple : nettoyant doux (ou juste un rinçage à l’eau fraîche si ta peau est sèche), crème légère (ou sérum vitamine C si ta peau la supporte bien), puis SPF 30 à 50+ tous les matins sans exception.',
         ],
       },
       {
-        heading: '4. Adapter le cycle si tu as la peau réactive',
+        heading: '4. Et si ta peau pique un peu ?',
         paragraphs: [
-          'Rien n’oblige à rester strictement sur 4 soirs. Si tu constates des picotements au Soir 2, passe à 1 soir exfoliant, 1 soir rétinol et 3 soirs de récupération — ou remplace l’acide glycolique par de l’acide lactique 5 %, plus doux.',
+          'Tu n’es pas obligée de rester sur 4 soirs. Ajoute un 3ᵉ soir de repos (cycle de 5 soirs), ou remplace l’acide glycolique par de l’acide lactique 5 %, beaucoup plus doux.',
         ],
       },
     ],
@@ -214,68 +213,68 @@ export const SEO_GUIDES = [
     checkerPreset: 'acide-glycolique,retinol,ceramides,spf',
     faq: [
       {
-        q: 'Combien de semaines avant de voir les résultats du skin cycling ?',
-        a: 'Un grain de peau plus lisse et lumineux apparaît souvent dès 3 à 4 semaines. Pour les imperfections installées ou les marques post-acné, compte 8 à 12 semaines de régularité.',
+        q: 'Au bout de combien de temps voit-on les résultats ?',
+        a: 'Un teint plus frais et une peau plus douce arrivent souvent en 3 à 4 semaines. Pour les marques et les boutons installés, compte 8 à 12 semaines de régularité.',
       },
       {
-        q: 'Puis-je mettre de la niacinamide les soirs de récupération ?',
-        a: 'Oui, à condition de rester sur un dosage doux (5 % ou moins si ta peau pique). La niacinamide soutient la synthèse naturelle de céramides.',
+        q: 'Puis-je mettre de la niacinamide les soirs de repos ?',
+        a: 'Oui, surtout en dosage doux (5 % ou moins si ta peau rougit vite). Elle aide la peau à se calmer et à produire ses propres céramides.',
       },
       {
-        q: 'Le rétinal est-il préférable au rétinol pour commencer ?',
-        a: 'Les deux fonctionnent très bien. Le rétinol encapsulé (comme CeraVe) est très doux pour débuter ; le rétinal (comme Geek & Gorgeous A-Game 5) agit plus rapidement tout en restant bien toléré à 0,05 %.',
+        q: 'Mieux vaut commencer par du rétinol ou du rétinal ?',
+        a: 'Les deux sont top. Le rétinol doux (comme CeraVe) est très bien pour débuter ; le rétinal encapsulé (comme Geek & Gorgeous A-Game 5 à 0,05 %) agit plus vite tout en restant confortable.',
       },
     ],
   },
   {
     slug: 'retinol-melanges-a-eviter-alternatives',
-    kicker: 'Sécurité des actifs · Rétinol',
-    readTime: '4 min de lecture',
+    kicker: 'Sécurité skincare · Rétinol',
+    readTime: '3 min de lecture',
     updatedLabel: 'Mis à jour décembre 2026',
-    title: 'Rétinol : les 5 mélanges à éviter absolument (et par quoi les remplacer)',
+    title: 'Rétinol : les 5 mélanges à éviter (et comment bien l’utiliser)',
     metaTitle: 'Rétinol : les 5 mélanges à éviter et alternatives sûres',
     description:
-      'Vitamine C, acide glycolique, BHA, peroxyde de benzoyle… Découvre quels actifs ne jamais superposer avec le rétinol le même soir et comment organiser ta routine sans irritation.',
+      'Vitamine C, acide glycolique, BHA, peroxyde de benzoyle… Voici quels soins ne jamais empiler avec le rétinol le même soir, et les bonnes combinaisons sans irritation.',
     lead:
-      'Le rétinol reste l’actif anti-imperfections et renouvellement le plus étudié, mais une mauvaise association peut sensibiliser ta peau en 48 heures. Voici les 5 mélanges à ne pas superposer le même soir — et la façon simple de les utiliser malgré tout.',
+      'Le rétinol est super efficace contre les imperfections et le grain de peau irrégulier, mais il déteste les mauvais mélanges. Voici les 5 associations à éviter le même soir — sans avoir à jeter tes flacons.',
     keyTakeaway:
-      'Rétinol = toujours le soir, jamais superposé à un acide exfoliant fort ni au peroxyde de benzoyle. Associe-le plutôt à des céramides ou de la niacinamide, et garde la vitamine C pour le matin sous SPF 50+.',
+      'En Europe, le rétinol visage est désormais limité à 0,3 % max en cosmétique. Pose-le toujours le soir avec des céramides ou de la niacinamide, jamais sur un exfoliant fort, et garde la vitamine C pour le matin sous SPF 50+.',
     sections: [
       {
-        heading: '1. Les 5 associations à ne jamais superposer le même soir',
+        heading: '1. Les 5 duos à ne pas superposer le même soir',
         paragraphs: [
-          'Ces duos ne signifient pas que tu dois jeter tes flacons, mais qu’ils doivent être placés à des moments différents :',
+          'Tu peux garder tous ces produits dans ta salle de bain, il suffit de ne pas les poser l’un sur l’autre :',
         ],
         bullets: [
-          'Rétinol + Acide glycolique (AHA) : double action décapante — alterne sur deux soirs distincts.',
-          'Rétinol + Acide salicylique (BHA) : cumul asséchant — BHA 2 soirs/semaine, rétinol les autres soirs ciblés.',
-          'Rétinol + Peroxyde de benzoyle : oxydation directe qui dégrade le rétinol et irrite la peau.',
-          'Rétinol + Vitamine C pure : pH différents et picotements — Vitamine C le matin, rétinol le soir.',
-          'Rétinol + Rétinal (deux rétinoïdes) : inutile et trop agressif — choisis un seul rétinoïde par routine.',
+          'Rétinol + Acide glycolique (AHA) : double effet décapant — utilise-les un soir différent.',
+          'Rétinol + Acide salicylique (BHA) : risque de peau qui tiraille et pèle — alterne les soirs.',
+          'Rétinol + Peroxyde de benzoyle : ils s’oxydent et s’irritent l’un l’autre — jamais ensemble.',
+          'Rétinol + Vitamine C pure : vitamine C le matin (protège des UV et de la pollution), rétinol le soir (sensible à la lumière).',
+          'Rétinol + Rétinal : deux rétinoïdes ensemble ne servent à rien à part irriter — choisis-en un seul.',
         ],
       },
       {
-        heading: '2. Les meilleurs alliés du rétinol (0 conflit)',
+        heading: '2. Les meilleurs alliés du rétinol (0 prise de tête)',
         paragraphs: [
-          'Pour profiter pleinement du rétinol sans rougeurs ni desquamation, entoure-le d’actifs tampons qui renforcent le film hydrolipidique :',
+          'Pour que ta peau reste confortable et douce, entoure le rétinol d’ingrédients calmants :',
         ],
         bullets: [
-          'Céramides : reconstruisent la barrière cutanée et réduisent la perte en eau.',
-          'Niacinamide : apaise, limite la réactivité et régule le sébum.',
-          'Acide hyaluronique / Panthénol : hydratation souple juste avant la crème du soir.',
-          'SPF 50+ chaque matin : indispensable car le rétinol rend la peau plus sensible aux UV.',
+          'Céramides : réparent et renforcent ta barrière protectrice.',
+          'Niacinamide : calme les rougeurs et régule la brillance.',
+          'Acide hyaluronique : hydrate avant la crème du soir.',
+          'SPF 50+ chaque matin : indispensable car le rétinol rend la peau plus sensible au soleil.',
         ],
       },
       {
-        heading: '3. La technique du « sandwich » pour les peaux débutantes',
+        heading: '3. L’astuce « sandwich » si tu débutes',
         paragraphs: [
-          'Si tu commences le rétinol, applique une fine couche de crème hydratante ou de toner lacté aux céramides sur peau sèche, attends 2 minutes, pose ton rétinol (quantité d’un petit pois), puis scelle avec une seconde fine couche hydratante.',
+          'Si ta peau réagit vite, fais simple : une fine couche de crème hydratante (ou de lait aux céramides) sur peau sèche, 2 minutes de pause, une noisette de rétinol, puis une deuxième fine couche de crème.',
         ],
       },
       {
-        heading: '4. Des alternatives accessibles et bien tolérées',
+        heading: '4. Quel rétinol choisir pour commencer sans se ruiner ?',
         paragraphs: [
-          'Pour débuter sereinement sans payer 40 à 80 € le flacon, des formules encapsulées à petit prix (comme CeraVe Rétinol Anti-Marques ou Geek & Gorgeous A-Game 5 pour le rétinal) offrent une excellente tolérance.',
+          'Depuis la nouvelle règle européenne, les sérums visage au rétinol sont plafonnés à 0,3 % (largement suffisant pour des résultats visibles). Les formules douces comme CeraVe Rétinol Anti-Marques ou Geek & Gorgeous A-Game 5 (rétinal 0,05 %) sont de très bonnes portes d’entrée.',
         ],
       },
     ],
@@ -295,15 +294,15 @@ export const SEO_GUIDES = [
     faq: [
       {
         q: 'Puis-je mettre de la vitamine C le matin et du rétinol le soir ?',
-        a: 'Oui, c’est même l’une des combinaisons les plus efficaces en 24h : antioxydant protecteur le matin sous SPF 50+, renouvellement cellulaire la nuit avec le rétinol.',
+        a: 'Oui, c’est même le duo idéal sur 24h : la vitamine C protège ta peau le matin sous le SPF 50+, et le rétinol travaille la nuit sans être abîmé par la lumière.',
       },
       {
-        q: 'Peut-on utiliser du rétinol si on est enceinte ou allaitante ?',
-        a: 'Par principe de précaution, les rétinoïdes (rétinol, rétinal) sont déconseillés pendant la grossesse et l’allaitement. Demande l’avis de ton médecin ou dermatologue ; des alternatives douces comme la niacinamide ou l’acide azélaïque sont souvent privilégiées.',
+        q: 'Peut-on utiliser du rétinol enceinte ou pendant l’allaitement ?',
+        a: 'Par précaution, on évite le rétinol et le rétinal pendant la grossesse et l’allaitement. Demande l’avis de ton médecin ou dermatologue ; la niacinamide ou l’acide azélaïque sont des options douces souvent préférées.',
       },
       {
-        q: 'À quelle fréquence commencer le rétinol ?',
-        a: 'Démarre à 2 soirs par semaine pendant les 3 premières semaines, puis passe progressivement à 1 soir sur 2 si ta peau ne tiraille ni ne rougit.',
+        q: 'À quelle fréquence démarrer le rétinol ?',
+        a: 'Commence à 2 soirs par semaine pendant 3 semaines. Si ta peau ne tire pas et ne rougit pas, passe doucement à 1 soir sur 2.',
       },
     ],
   },

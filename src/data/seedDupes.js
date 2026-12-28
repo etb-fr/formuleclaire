@@ -36,8 +36,8 @@ export const SEED_DUPES = [
     dupeVolumeMl: 100,
     similarityScore: 84,
     summary:
-      "Alternative coréenne culte qui associe BHA doux (betaine salicylate 4 %) et eau d'écorce de saule. Moins décapante pour les peaux sensibles tout en désincrustant efficacement les points noirs.",
-    keyDifferences: "Plus douce que Paula's Choice (moins de fini huileux), idéale pour les débutantes aux pores dilatés.",
+      "Alternative coréenne culte au salicylate de bétaïne (plus doux que l'acide salicylique pur ; dosé à 0,9 % en version Europe contre 4 % en version Corée/US). Moins décapante pour les peaux sensibles tout en aidant sur les points noirs.",
+    keyDifferences: "Plus douce que Paula's Choice (moins de fini huileux), top pour débuter si tu as des pores dilatés.",
     amazonUrl: 'https://www.amazon.fr/s?k=COSRX+BHA+Blackhead+Power+Liquid+100ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=COSRX%20BHA',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=COSRX+BHA',
@@ -59,7 +59,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 91,
     summary:
-      "Formule minimaliste française autour de la niacinamide à haute dose et du zinc séborégulateur pour quatre fois moins cher. Un classique des salles de bain petit budget en France.",
+      "Formule française toute simple avec de la niacinamide à haute dose et du zinc qui limite la brillance, pour quatre fois moins cher. Un grand classique petit budget en France.",
     keyDifferences: 'Concentration 10 % chez Aroma-Zone vs 12 % chez Typology (souvent plus douce sur peau sensible).',
     amazonUrl: 'https://www.amazon.fr/s?k=Aroma-Zone+Serum+Niacinamide+10+Zinc+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=niacinamide%2010%20zinc',
@@ -267,7 +267,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 82,
     summary:
-      "Même logique de complexe multi-peptides repulpant (Matrixyl, Argireline, acides aminés) à superposer sous votre crème hydratante habituelle pour plus de 50 € d'économie.",
+      "Même logique de complexe multi-peptides repulpant (Matrixyl, Argireline, acides aminés) à poser sous ta crème hydratante habituelle pour plus de 50 € d'économie.",
     keyDifferences: 'Format sérum (à sceller avec une crème) contre format gel-crème tout-en-un chez Drunk Elephant.',
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Multi-Peptide+HA+Serum+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-multi-peptides-ha---serum-anti-age-P10045394.html',
@@ -287,12 +287,12 @@ export const SEED_DUPES = [
     dupeBrand: 'COSRX',
     dupeName: '5 PDRN B5 Vital Soothing Toner',
     dupePrice: 19.5,
-    dupeVolumeMl: 150,
+    dupeVolumeMl: 280,
     similarityScore: 83,
     summary:
-      "La vague PDRN 2027 accessible : grand format 150 ml combinant PDRN et vitamine B5 (panthénol) pour apaiser, repulper et hydrater durablement — coût au 10 ml divisé par 8.",
-    keyDifferences: 'Texture toner aqueux hydratant chez COSRX vs sérum gel rose plus concentré en peptides chez Medicube.',
-    amazonUrl: 'https://www.amazon.fr/s?k=COSRX+5+PDRN+B5+Vital+Soothing+Toner+150ml&i=beauty',
+      "La vague PDRN accessible : très grand format 280 ml combinant 5 types de PDRN et vitamine B5 (panthénol) pour apaiser, hydrater et repulper la peau — prix au 10 ml divisé par plus de 15.",
+    keyDifferences: 'Texture toner aqueux très généreuse chez COSRX (280 ml) vs sérum gel rose plus concentré en peptides chez Medicube (30 ml).',
+    amazonUrl: 'https://www.amazon.fr/s?k=COSRX+5+PDRN+B5+Vital+Soothing+Toner+280ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=PDRN%20COSRX',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=PDRN+serum',
     agreeCount: 89,
@@ -359,7 +359,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 50,
     similarityScore: 80,
     summary:
-      "Un soin riche en céramides, acides gras et ectoïne pensé pour réparer les barrières cutanées sur-sollicitées, à un huitième du prix du pot SkinCeuticals.",
+      "Un soin riche en céramides, acides gras et ectoïne pensé pour réparer les peaux sensibilisées, à un huitième du prix du pot SkinCeuticals.",
     keyDifferences: 'Texture baume-crème un peu plus légère chez Byoma, parfaite le soir après le rétinol ou le rétinal.',
     amazonUrl: 'https://www.amazon.fr/s?k=Byoma+Barrier+Repair+Treatment+50ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/traitement-reparateur-barrier----soin-visage-reparateur-P10055882.html',
@@ -406,7 +406,7 @@ export const SEED_DUPES = [
     similarityScore: 78,
     summary:
       "Squalane pur d'origine végétale sans parfum pour retrouver la sensation de confort et de souplesse anti-froid à petit prix.",
-    keyDifferences: 'Format huile sèche (quelques gouttes dans votre crème) vs crème fouettée prête à l’emploi.',
+    keyDifferences: 'Format huile sèche (quelques gouttes dans ta crème) vs crème fouettée prête à l’emploi.',
     amazonUrl: 'https://www.amazon.fr/s?k=Q%2BA+Squalane+Facial+Oil+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=squalane%20visage',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=squalane+huile',

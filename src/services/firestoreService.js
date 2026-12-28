@@ -82,7 +82,7 @@ const DEFAULT_AFFILIATE = {
   sephoraMerchantId: '6964',
   nocibeMerchantId: '',
   disclosureNote:
-    'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises. Certains liens marchands sont affiliés sans surcoût pour vous.',
+    'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises. Certains liens marchands sont affiliés sans surcoût pour toi.',
 };
 
 function sanitizeUrl(url) {
@@ -213,7 +213,13 @@ export async function ensureSeeded() {
     try {
       const db = getAdminDb();
 
-      const activesSnap = await db.collection('actives').limit(1).get();
+      const contentMetaRef = db.collection('siteMeta').doc('contentVersion');
+      const contentMetaSnap = await contentMetaRef.get();
+      const TARGET_CONTENT_VERSION = 2;
+      const currentContentVersion = contentMetaSnap.exists ? Number(contentMetaSnap.data()?.version || 0) : 0;
+      const needsContentSync = currentContentVersion < TARGET_CONTENT_VERSION;
+
+      const activesSnap = await db.collection('actives').get();
       if (activesSnap.empty) {
         const batch = db.batch();
         const now = FieldValue.serverTimestamp();
@@ -224,7 +230,20 @@ export async function ensureSeeded() {
           });
         }
         await batch.commit();
+        invalidateCache('actives');
         console.log(`Seeded ${SEED_ACTIVES.length} actives in Firestore.`);
+      } else if (needsContentSync) {
+        const batch = db.batch();
+        const now = FieldValue.serverTimestamp();
+        for (const item of SEED_ACTIVES) {
+          batch.set(db.collection('actives').doc(item.slug), {
+            ...item,
+            updatedAt: now,
+          }, { merge: true });
+        }
+        await batch.commit();
+        invalidateCache('actives');
+        console.log(`Synced ${SEED_ACTIVES.length} actives in Firestore (content v${TARGET_CONTENT_VERSION}).`);
       }
 
       const dupesSnap = await db.collection('dupes').get();
@@ -238,13 +257,14 @@ export async function ensureSeeded() {
           });
         }
         await batch.commit();
+        invalidateCache('dupes');
         console.log(`Seeded ${SEED_DUPES.length} dupes in Firestore.`);
       } else {
         const existingMap = new Map(dupesSnap.docs.map((d) => [d.id, d.data()]));
         const batch = db.batch();
         const now = FieldValue.serverTimestamp();
         let inserted = 0;
-        let updatedLinks = 0;
+        let updated = 0;
 
         for (const item of SEED_DUPES) {
           const ref = db.collection('dupes').doc(item.slug);
@@ -259,7 +279,7 @@ export async function ensureSeeded() {
           const curAmz = String(existing.amazonUrl || '');
           // Ne jamais écraser un lien direct /dp/ déjà configuré manuellement
           if (!isAmazonDirectProductUrl(curAmz) && item.amazonUrl) {
-            if (!curAmz || (isAmazonSearchUrl(curAmz) && !curAmz.includes('i=beauty'))) {
+            if (!curAmz || (isAmazonSearchUrl(curAmz) && !curAmz.includes('i=beauty')) || (needsContentSync && curAmz !== item.amazonUrl)) {
               patch.amazonUrl = item.amazonUrl;
             }
           }
@@ -274,18 +294,43 @@ export async function ensureSeeded() {
             patch.nocibeUrl = item.nocibeUrl;
           }
 
+          if (needsContentSync) {
+            // Mettre à jour les champs éditoriaux/techniques sans jamais toucher aux votes ni aux clics
+            patch.activeSlug = item.activeSlug;
+            patch.category = item.category;
+            patch.originalBrand = item.originalBrand;
+            patch.originalName = item.originalName;
+            patch.originalPrice = item.originalPrice;
+            patch.originalVolumeMl = item.originalVolumeMl;
+            patch.dupeBrand = item.dupeBrand;
+            patch.dupeName = item.dupeName;
+            patch.dupePrice = item.dupePrice;
+            patch.dupeVolumeMl = item.dupeVolumeMl;
+            patch.similarityScore = item.similarityScore;
+            patch.summary = item.summary;
+            patch.keyDifferences = item.keyDifferences;
+          }
+
           if (Object.keys(patch).length) {
             patch.updatedAt = now;
             batch.update(ref, patch);
-            updatedLinks += 1;
+            updated += 1;
           }
         }
 
-        if (inserted > 0 || updatedLinks > 0) {
+        if (inserted > 0 || updated > 0) {
           await batch.commit();
           invalidateCache('dupes');
-          console.log(`Synced dupes in Firestore: +${inserted} nouveaux, ${updatedLinks} liens optimisés.`);
+          console.log(`Synced dupes in Firestore: +${inserted} nouveaux, ${updated} mis à jour (content v${TARGET_CONTENT_VERSION}).`);
         }
+      }
+
+      if (needsContentSync) {
+        await contentMetaRef.set({
+          version: TARGET_CONTENT_VERSION,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        console.log(`Updated siteMeta/contentVersion to v${TARGET_CONTENT_VERSION}.`);
       }
 
       const affRef = db.collection('affiliateConfig').doc('settings');

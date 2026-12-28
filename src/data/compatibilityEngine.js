@@ -92,51 +92,51 @@ function key(a, b) {
   return [a, b].sort((x, y) => x.localeCompare(y)).join('::');
 }
 
-// Règles explicites documentées scientifiquement (pH, oxydation, tolérance barrière)
+// Règles explicites vérifiées scientifiquement (tolérance, oxydation, moment optimal)
 const EXPLICIT_RULES = new Map([
   // --- À ÉVITER ENSEMBLE ---
   [
     key('retinol', 'peroxyde-de-benzoyle'),
     {
       status: 'eviter',
-      headline: 'Risque fort d’irritation et d’oxydation mutuelle',
+      headline: 'Gros risque d’irritation et d’oxydation',
       reason:
-        'Le peroxyde de benzoyle est un agent oxydant qui peut dégrader le rétinol classique lorsqu’ils sont appliqués en même temps, tout en multipliant sécheresse, rougeurs et desquamation.',
-      routineAdvice: 'Utilisez le peroxyde de benzoyle en soin localisé le matin ou un autre soir, et le rétinol uniquement les soirs sans peroxyde.',
-      phNote: 'Oxydation directe + cumul irritant élevé.',
+        'Le peroxyde de benzoyle peut abîmer le rétinol classique quand ils sont posés ensemble, et cumuler rougeurs, sécheresse et peau qui pèle.',
+      routineAdvice: 'Mets le peroxyde de benzoyle en touche localisée le matin ou un autre soir, et le rétinol uniquement les soirs sans peroxyde.',
+      phNote: 'Oxydation directe + double effet asséchant.',
     },
   ],
   [
     key('retinal', 'peroxyde-de-benzoyle'),
     {
       status: 'eviter',
-      headline: 'Association trop irritante pour la barrière cutanée',
+      headline: 'Association trop irritante pour la peau',
       reason:
-        'Bien que le rétinal encapsulé soit plus stable que le rétinol nu, cumuler un rétinoïde puissant et du peroxyde de benzoyle le même soir expose à un fort inconfort cutané.',
-      routineAdvice: 'Alternez strictement un soir sur deux, avec un soir de pause hydratante (céramides, centella) entre les deux.',
-      phNote: 'Risque élevé d’altération du film hydrolipidique.',
+        'Même encapsulé, le rétinal reste puissant. Le cumuler avec du peroxyde de benzoyle le même soir irrite facilement la peau.',
+      routineAdvice: 'Alterne un soir sur deux, avec un soir de pause hydratante (céramides, centella) entre les deux.',
+      phNote: 'Risque élevé d’irritation de la barrière protectrice.',
     },
   ],
   [
     key('retinol', 'acide-glycolique'),
     {
       status: 'eviter',
-      headline: 'Double action kératolytique trop agressive',
+      headline: 'Double effet décapant trop agressif',
       reason:
-        'L’acide glycolique (AHA) affine rapidement la couche cornée pendant que le rétinol accélère le renouvellement cellulaire. Superposés le même soir, ils provoquent très souvent rougeurs, picotements et sensibilisation.',
-      routineAdvice: 'Pratiquez le « skin cycling » : 1 soir acide glycolique, 1 à 2 soirs rétinol, et 1 à 2 soirs récupération (céramides/ectoïne).',
-      phNote: 'pH acide (AHA ~3,5) + fort potentiel irritant cumulé.',
+        'L’acide glycolique affine la surface de la peau pendant que le rétinol accélère son renouvellement. Posés le même soir, ils causent souvent rougeurs, picotements et sensibilisation.',
+      routineAdvice: 'Fais du « skin cycling » : 1 soir acide glycolique, 1 à 2 soirs rétinol, et 2 soirs pause hydratation (céramides/ectoïne).',
+      phNote: 'Double stimulation acide + rétinoïde trop forte le même soir.',
     },
   ],
   [
     key('retinal', 'acide-glycolique'),
     {
       status: 'eviter',
-      headline: 'Risque élevé de sensibilisation et de brûlures légères',
+      headline: 'Risque fort de rougeurs et de tiraillements',
       reason:
-        'Le rétinal agit encore plus vite que le rétinol. L’associer immédiatement à l’acide glycolique (AHA le plus pénétrant) fragilise vite la barrière cutanée.',
-      routineAdvice: 'Séparez-les sur des soirs différents et appliquez un SPF 50+ chaque matin.',
-      phNote: 'Cumul d’actifs photosensibilisants et décapants.',
+        'Le rétinal agit encore plus vite que le rétinol. L’associer tout de suite à l’acide glycolique fragilise vite ta peau.',
+      routineAdvice: 'Sépare-les sur des soirs différents et mets un SPF 50+ chaque matin.',
+      phNote: 'Cumul d’actifs qui sensibilisent au soleil et irritent.',
     },
   ],
   [
@@ -145,31 +145,31 @@ const EXPLICIT_RULES = new Map([
       status: 'eviter',
       headline: 'Cumul asséchant : mieux vaut alterner les soirs',
       reason:
-        'Le BHA dissout le sébum dans les pores tandis que le rétinol peut assécher la surface. Ensemble le même soir, ils augmentent fortement le risque de peau qui pèle ou tiraille.',
-      routineAdvice: 'BHA 2 soirs par semaine, rétinol les autres soirs ciblés, ou BHA ponctuellement le matin uniquement si votre peau le tolère très bien.',
-      phNote: 'Risque de sécheresse de rebond et de micro-irritations.',
+        'Le BHA nettoie l’intérieur des pores tandis que le rétinol assèche la surface. Ensemble le même soir, ils font vite peler ou tirailler la peau.',
+      routineAdvice: 'Utilise le BHA 2 soirs par semaine et le rétinol les autres soirs ciblés.',
+      phNote: 'Risque de sécheresse et de petites irritations.',
     },
   ],
   [
     key('retinal', 'acide-salicylique'),
     {
       status: 'eviter',
-      headline: 'Association trop intense sur une même session',
+      headline: 'Association trop intense sur la même soirée',
       reason:
-        'Rétinal et acide salicylique sont tous deux efficaces contre les imperfections, mais les superposer fragilise la barrière cutanée et peut aggraver les rougeurs.',
-      routineAdvice: 'Alternez les soirs et ajoutez un soin barrière (céramides, centella ou ectoïne).',
-      phNote: 'Inconfort cutané fréquent en superposition directe.',
+        'Rétinal et acide salicylique sont efficaces contre les imperfections, mais posés ensemble ils fragilisent ta peau.',
+      routineAdvice: 'Alterne les soirs et ajoute un soin apaisant (céramides, centella ou ectoïne).',
+      phNote: 'Inconfort fréquent en superposition directe.',
     },
   ],
   [
     key('acide-glycolique', 'acide-salicylique'),
     {
       status: 'eviter',
-      headline: 'Sur-exfoliation : ne cumulez pas deux acides séparés',
+      headline: 'Sur-exfoliation : ne cumule pas deux acides séparés',
       reason:
-        'En dehors d’un produit déjà formulé et dosé par un laboratoire (ex. peeling hebdomadaire), superposer un sérum BHA et un tonique AHA entraîne une sur-exfoliation qui fragilise la peau.',
-      routineAdvice: 'Choisissez un seul acide par soirée (AHA pour l’éclat/texture, BHA pour les pores/points noirs) ou alternez selon la semaine.',
-      phNote: 'Cumul de pH acides (~3,2–3,8).',
+        'En dehors d’un peeling déjà dosé par un labo, empiler un sérum BHA et un tonique AHA irrite trop la peau.',
+      routineAdvice: 'Choisis un seul acide par soir (AHA pour l’éclat, BHA pour les points noirs) ou alterne d’un soir à l’autre.',
+      phNote: 'Cumul de deux acides exfoliants à bas pH.',
     },
   ],
   [
@@ -178,19 +178,19 @@ const EXPLICIT_RULES = new Map([
       status: 'eviter',
       headline: 'Doublon inutile d’acides AHA',
       reason:
-        'L’acide glycolique et l’acide lactique appartiennent à la même famille des AHA. Les superposer n’apporte pas plus de bénéfice mais double le risque de picotements.',
-      routineAdvice: 'Choisissez l’acide lactique si votre peau est sensible/sèche, ou le glycolique (1–2×/sem.) si votre peau est résistante.',
-      phNote: 'Redondance d’exfoliation chimique.',
+        'Ils font partie de la même famille (AHA). Les empiler n’apporte pas plus d’efficacité mais double le risque de picotements.',
+      routineAdvice: 'Garde l’acide lactique si ta peau est sensible ou sèche, ou le glycolique (1–2×/sem.) si elle le supporte bien.',
+      phNote: 'Double exfoliation inutile.',
     },
   ],
   [
     key('acide-glycolique', 'peroxyde-de-benzoyle'),
     {
       status: 'eviter',
-      headline: 'Irritation sévère très probable',
+      headline: 'Irritation très probable',
       reason:
-        'Mélanger un acide exfoliant puissant et un actif anti-acné oxydant peut entraîner tiraillements intenses, rougeurs diffuses et altération de la barrière cutanée.',
-      routineAdvice: 'Séparez strictement leur utilisation sur des jours distincts et privilégiez un nettoyant apaisant.',
+        'Mélanger un acide exfoliant fort et un soin anti-boutons oxydant peut vite causer tiraillements intenses et rougeurs.',
+      routineAdvice: 'Sépare-les sur des jours différents et utilise un nettoyant tout doux.',
       phNote: 'Cumul irritant maximal.',
     },
   ],
@@ -198,66 +198,66 @@ const EXPLICIT_RULES = new Map([
     key('acide-salicylique', 'peroxyde-de-benzoyle'),
     {
       status: 'eviter',
-      headline: 'Double traitement asséchant à séparer',
+      headline: 'Double soin asséchant à séparer',
       reason:
-        'Les deux agissent sur les imperfections mais assèchent fortement l’épiderme lorsqu’ils sont appliqués l’un sur l’autre.',
-      routineAdvice: 'Gardez le peroxyde de benzoyle en touche ultra-localisée ou demandez conseil à un pharmacien/dermatologue.',
-      phNote: 'Risque de desquamation et de rougeurs.',
+        'Les deux agissent sur les boutons mais assèchent très vite la peau quand on les pose l’un sur l’autre.',
+      routineAdvice: 'Garde le peroxyde de benzoyle en touche toute localisée ou demande conseil en pharmacie.',
+      phNote: 'Risque de peau qui pèle et rougit.',
     },
   ],
   [
     key('vitamine-c', 'peptides-de-cuivre'),
     {
       status: 'eviter',
-      headline: 'Incompatibilité chimique en superposition directe',
+      headline: 'Mieux vaut les séparer Matin / Soir',
       reason:
-        'Les ions cuivre (GHK-Cu) peuvent catalyser l’oxydation de la vitamine C pure (acide L-ascorbique), ce qui réduit l’efficacité des deux actifs et peut provoquer une irritation.',
-      routineAdvice: 'Vitamine C le matin (avec SPF) et peptides de cuivre le soir — ils s’entendent parfaitement à 12 heures d’intervalle.',
-      phNote: 'Réaction rédox entre ions cuivre et acide ascorbique.',
+        'Le cuivre peut oxyder la vitamine C pure (acide L-ascorbique), ce qui diminue l’intérêt des deux soins et peut picoter.',
+      routineAdvice: 'Vitamine C le matin (sous SPF) et peptides de cuivre le soir : parfaits à 12 heures d’écart.',
+      phNote: 'Oxydation possible entre le cuivre et la vitamine C pure.',
     },
   ],
   [
     key('vitamine-c', 'peroxyde-de-benzoyle'),
     {
       status: 'eviter',
-      headline: 'Oxydation immédiate de la vitamine C',
+      headline: 'Le peroxyde annule la vitamine C',
       reason:
-        'Le peroxyde de benzoyle oxyde la vitamine C presque instantanément au contact sur la peau, annulant son effet antioxydant et éclat.',
+        'Au contact direct sur la peau, le peroxyde de benzoyle oxyde la vitamine C presque tout de suite et coupe son effet éclat.',
       routineAdvice: 'Vitamine C le matin, peroxyde de benzoyle le soir (ou en soin court à rincer).',
-      phNote: 'Oxydation directe d’un antioxydant par un oxydant.',
+      phNote: 'Oxydation directe sur la peau.',
     },
   ],
   [
     key('peptides-de-cuivre', 'acide-glycolique'),
     {
       status: 'eviter',
-      headline: 'Le pH acide déstabilise les peptides de cuivre',
+      headline: 'L’acide fort fragilise les peptides de cuivre',
       reason:
-        'Un acide exfoliant à bas pH peut dénaturer le complexe cuivre-peptide (GHK-Cu) et diminuer sensiblement son intérêt cosmétique.',
-      routineAdvice: 'Alternez les soirs ou réservez les peptides de cuivre au matin (si vous n’utilisez pas de vitamine C pure).',
-      phNote: 'Sensibilité du GHK-Cu aux milieux très acides (pH < 4).',
+        'Un acide très acide peut déstabiliser le peptide de cuivre (GHK-Cu) et réduire son intérêt sur ta peau.',
+      routineAdvice: 'Alterne les soirs ou mets les peptides de cuivre le matin (sans vitamine C pure).',
+      phNote: 'Peptides de cuivre sensibles aux acides forts (pH < 4).',
     },
   ],
   [
     key('peptides-de-cuivre', 'acide-salicylique'),
     {
       status: 'eviter',
-      headline: 'À ne pas superposer à la même étape',
+      headline: 'À ne pas poser à la même étape',
       reason:
-        'Le pH acide d’un exfoliant BHA risque de fragiliser la liaison du cuivre dans le peptide GHK-Cu.',
-      routineAdvice: 'Espacez sur deux moments distincts de la journée ou alternez les soirs.',
-      phNote: 'Conflit de pH entre BHA et GHK-Cu.',
+        'Le pH acide d’un exfoliant BHA risque de fragiliser le cuivre contenu dans le peptide GHK-Cu.',
+      routineAdvice: 'Utilise-les à deux moments différents de la journée ou un soir sur deux.',
+      phNote: 'Conflit d’acidité entre BHA et GHK-Cu.',
     },
   ],
   [
     key('acide-lactique', 'acide-salicylique'),
     {
       status: 'eviter',
-      headline: 'Double exfoliation déconseillée en superposition',
+      headline: 'Double exfoliation déconseillée ensemble',
       reason:
-        'Empiler deux sérums acides différents augmente inutilement le risque d’irritation et de rougeurs.',
-      routineAdvice: 'Utilisez le BHA sur la zone T uniquement ou alternez BHA et acide lactique d’une soirée sur l’autre.',
-      phNote: 'Cumul d’acides à bas pH.',
+        'Empiler deux sérums acides différents augmente le risque de rougeurs et de tiraillements sans réel bonus.',
+      routineAdvice: 'Pose le BHA uniquement sur la zone T, ou alterne BHA et acide lactique d’un soir sur l’autre.',
+      phNote: 'Cumul de deux acides exfoliants.',
     },
   ],
 
@@ -266,22 +266,22 @@ const EXPLICIT_RULES = new Map([
     key('retinol', 'vitamine-c'),
     {
       status: 'espacer',
-      headline: 'Le duo star… à condition de les séparer Matin / Soir',
+      headline: 'Le duo star : Vitamine C le matin, rétinol le soir',
       reason:
-        'La vitamine C pure agit idéalement à pH acide le matin pour protéger des UV et de la pollution, tandis que le rétinol agit à pH proche de la neutralité le soir pour le renouvellement cellulaire.',
-      routineAdvice: 'Vitamine C le matin sous votre SPF 50+, rétinol le soir avec une crème aux céramides.',
-      phNote: 'Complémentaires en 24h, irritants en superposition immédiate.',
+        'La vitamine C est géniale le matin pour protéger des UV et de la pollution, tandis que le rétinol agit mieux le soir (il est sensible à la lumière). Les séparer évite aussi les irritations.',
+      routineAdvice: 'Vitamine C le matin sous ton SPF 50+, rétinol le soir avec une crème aux céramides.',
+      phNote: 'Parfaits sur 24h, trop stimulants posés l’un sur l’autre.',
     },
   ],
   [
     key('retinal', 'vitamine-c'),
     {
       status: 'espacer',
-      headline: 'Complémentaires, mais séparez matin et soir',
+      headline: 'Complémentaires : Vitamine C matin, rétinal soir',
       reason:
-        'En utilisant la vitamine C le matin et le rétinal le soir, vous maximisez l’éclat et la longévité cutanée sans risquer de sur-stimuler la peau.',
-      routineAdvice: 'Matin : Vitamine C + Crème + SPF. Soir : Rétinal + Crème apaisante.',
-      phNote: 'Optimisation pH + tolérance cutanée.',
+        'En mettant la vitamine C le matin et le rétinal le soir, tu profites de leurs deux effets sans agresser ta peau.',
+      routineAdvice: 'Matin : Vitamine C + crème + SPF 50+. Soir : Rétinal + crème apaisante.',
+      phNote: 'Meilleur moment pour chaque actif + tolérance préservée.',
     },
   ],
   [
@@ -290,130 +290,130 @@ const EXPLICIT_RULES = new Map([
       status: 'espacer',
       headline: 'À alterner sur des soirs différents',
       reason:
-        'L’acide lactique est plus doux que le glycolique, mais le cumuler directement avec le rétinol le même soir reste déconseillé pour préserver la barrière cutanée.',
-      routineAdvice: '1 à 2 soirs acide lactique, 2 à 3 soirs rétinol, 2 soirs récupération.',
-      phNote: 'Prévention des tiraillements.',
+        'L’acide lactique est plus doux que le glycolique, mais le superposer directement au rétinol le même soir reste trop stimulant.',
+      routineAdvice: '1 à 2 soirs acide lactique, 2 à 3 soirs rétinol, 2 soirs pause hydratation.',
+      phNote: 'Évite les tiraillements et la peau qui pèle.',
     },
   ],
   [
     key('retinal', 'acide-lactique'),
     {
       status: 'espacer',
-      headline: 'Mieux toléré en alternance d’un soir sur l’autre',
+      headline: 'Mieux toléré un soir sur deux',
       reason:
-        'Même encapsulé, le rétinal mérite une routine sobre le soir où vous l’appliquez afin d’éviter toute réactivité.',
-      routineAdvice: 'Gardez une soirée dédiée à chaque actif.',
-      phNote: 'Respect du film hydrolipidique.',
+        'Même encapsulé, le rétinal aime une routine calme le soir où tu le poses pour éviter les rougeurs.',
+      routineAdvice: 'Garde une soirée séparée pour chacun des deux soins.',
+      phNote: 'Protège le film protecteur naturel de la peau.',
     },
   ],
   [
     key('vitamine-c', 'acide-glycolique'),
     {
       status: 'espacer',
-      headline: 'Deux acides puissants : préférez les séparer',
+      headline: 'Deux actifs acides : mieux vaut les séparer',
       reason:
-        'La vitamine C pure et l’acide glycolique ont tous deux un pH acide et peuvent provoquer picotements et rougeurs lorsqu’ils sont appliqués coup sur coup.',
-      routineAdvice: 'Vitamine C le matin (antioxydant) + Acide glycolique 1 à 2 soirs par semaine.',
-      phNote: 'Cumul acide à éviter en couche successive.',
+        'Vitamine C pure et acide glycolique sont acides tous les deux : posés coup sur coup, ils peuvent vite piquer ou faire rougir.',
+      routineAdvice: 'Vitamine C le matin (effet antioxydant) + acide glycolique 1 à 2 soirs par semaine.',
+      phNote: 'Évite les picotements liés au cumul acide.',
     },
   ],
   [
     key('vitamine-c', 'acide-salicylique'),
     {
       status: 'espacer',
-      headline: 'Séparez matin et soir pour plus de confort',
+      headline: 'Sépare matin et soir pour plus de confort',
       reason:
-        'Sur peau résistante cela peut parfois passer, mais les utiliser séparément évite les picotements et préserve un pH optimal pour chacun.',
-      routineAdvice: 'Vitamine C le matin, BHA 2 à 3 soirs par semaine.',
-      phNote: 'Confort cutané et efficacité optimale.',
+        'Sur une peau très habituée ça peut passer, mais les séparer limite nettement les picotements.',
+      routineAdvice: 'Vitamine C le matin sous SPF, BHA 2 à 3 soirs par semaine.',
+      phNote: 'Confort et efficacité optimisés.',
     },
   ],
   [
     key('vitamine-c', 'acide-lactique'),
     {
       status: 'espacer',
-      headline: 'Espacez matin et soir pour ménager la peau',
+      headline: 'Espace matin et soir si ta peau est sensible',
       reason:
-        'L’association directe n’est pas dangereuse mais peut entraîner des rougeurs sur les peaux fines ou réactives.',
+        'Rien de dangereux ensemble, mais la superposition directe peut donner quelques rougeurs sur peau fine ou réactive.',
       routineAdvice: 'Vitamine C le matin sous SPF, acide lactique le soir.',
-      phNote: 'Séparation recommandée pour peaux sensibles.',
+      phNote: 'Plus doux quand ils sont espacés.',
     },
   ],
   [
     key('niacinamide', 'vitamine-c'),
     {
       status: 'espacer',
-      headline: 'Compatible dans les formules modernes, à espacer si peau sensible',
+      headline: 'Compatibles ensemble : espace juste si tu es sensible',
       reason:
-        'Le vieux mythe affirmant que niacinamide et vitamine C s’annulent est largement nuancé aujourd’hui : dans un même produit stabilisé, ils fonctionnent très bien. En superposition de deux sérums concentrés (ex. vitamine C pure acide + niacinamide 10 %), de légères rougeurs temporaires restent possibles.',
-      routineAdvice: 'Si vous utilisez deux sérums purs, appliquez la vitamine C le matin et la niacinamide le soir — ou attendez 10–15 minutes entre les deux.',
-      phNote: 'Conversion partielle en niacine rare mais possible à très bas pH.',
+        'Le vieux mythe comme quoi vitamine C et niacinamide s’annulent est faux dans une routine normale (cette réaction n’arrive qu’à forte chaleur en labo). Le seul vrai souci : si tu empiles deux sérums très dosés, ta peau sensible peut rougir un peu.',
+      routineAdvice: 'Dans un même soin, aucun souci. Avec deux sérums purs très concentrés, mets la vitamine C le matin et la niacinamide le soir (ou attends quelques minutes).',
+      phNote: 'Aucun conflit chimique réel à température ambiante.',
     },
   ],
   [
     key('niacinamide', 'acide-glycolique'),
     {
       status: 'espacer',
-      headline: 'Préférez les séparer si votre niacinamide est à 10 %',
+      headline: 'Sépare-les si ton sérum niacinamide est à 10 %',
       reason:
-        'Un fort décalage de pH entre l’acide glycolique (~3,5) et un sérum concentré en niacinamide peut occasionner des rougeurs passagères (flush) sur peau réactive.',
-      routineAdvice: 'Niacinamide le matin (ou après 20 min de pause), acide glycolique 1 à 2 soirs par semaine.',
-      phNote: 'Écart de pH possible si sérums superposés immédiatement.',
+        'Sur peau réactive, poser un sérum concentré en niacinamide juste après un tonique acide peut provoquer une petite rougeur passagère.',
+      routineAdvice: 'Niacinamide le matin (ou après 15 min de pause), acide glycolique 1 à 2 soirs par semaine.',
+      phNote: 'Confort renforcé en les espaçant.',
     },
   ],
   [
     key('peptides-de-cuivre', 'retinol'),
     {
       status: 'espacer',
-      headline: 'Séparez pour profiter de deux actifs haut de gamme',
+      headline: 'Alterne pour garder deux routines bien efficaces',
       reason:
-        'Les fabricants recommandent en général d’alterner rétinol et peptides de cuivre pour limiter le risque de déstabilisation et éviter toute irritation inutile.',
+        'Les marques recommandent souvent d’alterner rétinol et peptides de cuivre pour limiter le risque d’irritation et préserver la formule.',
       routineAdvice: 'Peptides de cuivre le matin (sans vitamine C pure) ou en alternance un soir sur deux avec le rétinol.',
-      phNote: 'Précaution de stabilité formulatoire.',
+      phNote: 'Précaution simple pour protéger les deux formules.',
     },
   ],
   [
     key('peptides-de-cuivre', 'retinal'),
     {
       status: 'espacer',
-      headline: 'Alternez les soirs pour préserver les deux formules',
+      headline: 'Alterne les soirs pour plus de douceur',
       reason:
-        'Séparer le rétinal et le GHK-Cu évite les interactions indésirables et permet de garder une routine simple et lisible.',
-      routineAdvice: 'Un soir rétinal, un soir peptides de cuivre + crème céramides.',
-      phNote: 'Bonne pratique formulatoire.',
+        'Séparer le rétinal et le GHK-Cu garde une routine lisible et évite de surcharger ta peau.',
+      routineAdvice: 'Un soir rétinal, un soir peptides de cuivre + crème aux céramides.',
+      phNote: 'Bonne pratique de formulation.',
     },
   ],
   [
     key('peptides', 'acide-glycolique'),
     {
       status: 'espacer',
-      headline: 'Évitez de superposer juste après un acide fort',
+      headline: 'Évite de poser les peptides juste après un acide fort',
       reason:
-        'Les peptides classiques sont sensibles à un pH très acide prolongé. Leur efficacité cosmétique est optimale quand ils ne sont pas noyés sous un peeling AHA.',
-      routineAdvice: 'Peptides le matin ou les soirs de récupération ; acide glycolique 1 à 2 soirs par semaine.',
-      phNote: 'Stabilité optimale des peptides à pH neutre (5–7).',
+        'Les peptides préfèrent un environnement doux et neutre. Évite de les noyer directement sous un tonique acide fort.',
+      routineAdvice: 'Peptides le matin ou les soirs de pause ; acide glycolique 1 à 2 soirs par semaine.',
+      phNote: 'Stabilité idéale des peptides à pH doux.',
     },
   ],
   [
     key('exosomes', 'acide-glycolique'),
     {
       status: 'espacer',
-      headline: 'Gardez les exosomes sur une routine calme',
+      headline: 'Garde les exosomes sur une routine calme',
       reason:
-        'Les vésicules cosmétiques (exosomes) sont fragiles face aux acides forts à bas pH. Les appliquer séparément maximise leur intérêt apaisant et éclat.',
+        'Les exosomes cosmétiques sont délicats face aux acides forts. Les poser un autre soir te laisse profiter pleinement de leur effet apaisant.',
       routineAdvice: 'Acide glycolique 1 soir dédié, exosomes les autres jours et soirs.',
-      phNote: 'Préservation des actifs biotech 2027.',
+      phNote: 'Préserve la douceur du soin.',
     },
   ],
   [
     key('peptides-de-cuivre', 'acide-lactique'),
     {
       status: 'espacer',
-      headline: 'Espacez pour préserver la stabilité du cuivre',
+      headline: 'Espace pour préserver les peptides de cuivre',
       reason:
-        'Même avec un AHA plus doux comme l’acide lactique, il vaut mieux appliquer les peptides de cuivre à un autre moment de la journée.',
+        'Même avec un AHA plus doux comme l’acide lactique, mieux vaut appliquer les peptides de cuivre à un autre moment.',
       routineAdvice: 'Peptides de cuivre le matin, acide lactique le soir.',
-      phNote: 'Sensibilité pH du GHK-Cu.',
+      phNote: 'Le GHK-Cu n’aime pas les milieux acides.',
     },
   ],
   [
@@ -422,31 +422,31 @@ const EXPLICIT_RULES = new Map([
       status: 'espacer',
       headline: 'À séparer matin et soir',
       reason:
-        'Le peroxyde de benzoyle étant très oxydant, il risque de nuire à la stabilité des peptides de cuivre.',
-      routineAdvice: 'Peptides de cuivre le matin, traitement localisé le soir.',
-      phNote: 'Oxydation potentielle du complexe peptidique.',
+        'Le peroxyde de benzoyle est très oxydant et peut fragiliser les peptides de cuivre.',
+      routineAdvice: 'Peptides de cuivre le matin, soin localisé le soir.',
+      phNote: 'Oxydation possible des peptides.',
     },
   ],
   [
     key('peroxyde-de-benzoyle', 'acide-lactique'),
     {
       status: 'espacer',
-      headline: 'Trop de tension sur la barrière en même temps',
+      headline: 'Trop intense sur la peau en même temps',
       reason:
-        'Ces deux actifs peuvent être utiles sur des problématiques distinctes mais ne doivent pas être posés au même moment sur la même zone.',
-      routineAdvice: 'Alternez les jours et renforcez la crème aux céramides.',
-      phNote: 'Prévention des irritations.',
+        'Ces deux soins peuvent être utiles séparément, mais pas posés l’un sur l’autre sur la même zone.',
+      routineAdvice: 'Alterne les jours et mise bien sur ta crème aux céramides.',
+      phNote: 'Évite les rougeurs et tiraillements.',
     },
   ],
   [
     key('acide-azelaique', 'acide-glycolique'),
     {
       status: 'espacer',
-      headline: 'Possible sur peau habituée, mieux vaut espacer',
+      headline: 'Mieux vaut espacer si ta peau est sensible',
       reason:
-        'Les deux ont un pH légèrement acide et une action sur le renouvellement : ensemble ils peuvent picoter les peaux sensibles.',
-      routineAdvice: 'Acide azélaïque le matin (apaisant rougeurs), glycolique 1–2 soirs/semaine.',
-      phNote: 'Meilleure tolérance en les espaçant.',
+        'Les deux agissent sur le renouvellement de la peau et peuvent picoter lorsqu’ils sont posés ensemble.',
+      routineAdvice: 'Acide azélaïque le matin (apaisant rougeurs), glycolique 1 à 2 soirs par semaine.',
+      phNote: 'Bien plus confortable en séparant.',
     },
   ],
 
@@ -457,20 +457,20 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'L’une des meilleures alliances skincare',
       reason:
-        'La niacinamide renforce la synthèse de céramides et apaise les rougeurs, ce qui réduit nettement la sécheresse et les picotements liés au rétinol tout en ciblant pores et marques.',
-      routineAdvice: 'Appliquez la niacinamide juste avant le rétinol (ou le matin et le soir en complément).',
-      phNote: 'pH compatibles (5–6), tolérance prouvée.',
+        'La niacinamide aide ta peau à fabriquer ses lipides protecteurs et calme les rougeurs. Elle limite beaucoup la sécheresse liée au rétinol tout en aidant sur les pores et les marques.',
+      routineAdvice: 'Pose la niacinamide juste avant le rétinol (ou le matin et le soir en complément).',
+      phNote: 'Parfaitement compatibles, super tolérance.',
     },
   ],
   [
     key('retinal', 'niacinamide'),
     {
       status: 'synergie',
-      headline: 'Duo haute performance et bonne tolérance',
+      headline: 'Duo efficace et bien toléré',
       reason:
-        'La niacinamide prépare et calme la barrière cutanée pour mieux accueillir la rapidité d’action du rétinaldéhyde.',
-      routineAdvice: 'Niacinamide en sérum fluide, laissez pénétrer 2 minutes, puis rétinal et crème.',
-      phNote: 'Synergie parfaite éclat / pores / grain de peau.',
+        'La niacinamide apaise et prépare la peau pour mieux supporter la rapidité du rétinal.',
+      routineAdvice: 'Sérum niacinamide d’abord, attends 2 minutes, puis rétinal et crème.',
+      phNote: 'Top pour l’éclat, les pores et le grain de peau.',
     },
   ],
   [
@@ -479,9 +479,9 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'Le bouclier indispensable du soir',
       reason:
-        'Les céramides compensent immédiatement la perte en lipides provoquée par les rétinoïdes et limitent l’effet peau qui pèle.',
-      routineAdvice: 'Utilisez la méthode sandwich : fine couche de crème aux céramides → rétinol → seconde couche de crème.',
-      phNote: 'Neutre et réparateur, 100 % compatible.',
+        'Les céramides compensent la perte d’hydratation causée par le rétinol et évitent l’effet peau qui pèle.',
+      routineAdvice: 'Teste la méthode sandwich : fine couche de crème aux céramides → rétinol → seconde couche de crème.',
+      phNote: 'Neutre, apaisant et 100 % compatible.',
     },
   ],
   [
@@ -490,96 +490,96 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'Confort maximal sous rétinal',
       reason:
-        'L’association rétinal + céramides offre le meilleur équilibre efficacité / préservation de la barrière cutanée.',
-      routineAdvice: 'Appliquez votre crème aux céramides juste après le sérum au rétinal.',
-      phNote: 'Barrière cutanée préservée.',
+        'Rétinal + céramides, c’est le meilleur équilibre entre résultats visibles et peau apaisée.',
+      routineAdvice: 'Pose ta crème aux céramides juste après le sérum au rétinal.',
+      phNote: 'Protège durablement ta barrière cutanée.',
     },
   ],
   [
     key('retinol', 'ectoine'),
     {
       status: 'synergie',
-      headline: 'Le combo tendance 2027 pour éviter les brûlures',
+      headline: 'Le combo tendance pour éviter les tiraillements',
       reason:
-        'L’ectoïne forme un film hydratant protecteur qui amortit remarquablement l’inconfort des rétinoïdes sur les peaux sensibles ou déshydratées.',
-      routineAdvice: 'Sérum à l’ectoïne → attendez peau sèche → rétinol → crème.',
-      phNote: 'Protection extrêmolyte sans bloquer l’actif.',
+        'L’ectoïne garde l’eau en surface et amortit très bien l’inconfort du rétinol sur les peaux sensibles ou déshydratées.',
+      routineAdvice: 'Sérum à l’ectoïne → attends peau bien sèche → rétinol → crème.',
+      phNote: 'Bouclier hydratant sans bloquer le rétinol.',
     },
   ],
   [
     key('retinal', 'ectoine'),
     {
       status: 'synergie',
-      headline: 'Alliance skin longevity ultra-apaisante',
+      headline: 'Alliance ultra-apaisante pour le soir',
       reason:
-        'Réunit la puissance rénovatrice du rétinal et la résistance hydratante de l’ectoïne.',
-      routineAdvice: 'Superposez simplement dans votre routine du soir.',
-      phNote: 'Parfait pour peaux réactives en hiver.',
+        'Réunit l’action lissante du rétinal et la protection hydratante de l’ectoïne.',
+      routineAdvice: 'Superpose-les simplement dans ta routine du soir.',
+      phNote: 'Parfait pour les peaux réactives en hiver.',
     },
   ],
   [
     key('vitamine-c', 'spf'),
     {
       status: 'synergie',
-      headline: 'Le bouclier ultime du matin',
+      headline: 'Le bouclier idéal du matin',
       reason:
-        'La vitamine C complète l’action des filtres UV en neutralisant les radicaux libres qui échappent à la crème solaire, tout en optimisant la prévention des taches.',
+        'La vitamine C complète la crème solaire en neutralisant une partie des radicaux libres créés par les UV et la pollution. Un combo au top contre les taches.',
       routineAdvice: 'Vitamine C → crème hydratante → SPF 50+ généreux (deux doigts).',
-      phNote: 'Synergie photoprotectrice de référence.',
+      phNote: 'Le duo protection de référence le matin.',
     },
   ],
   [
     key('niacinamide', 'acide-tranexamique'),
     {
       status: 'synergie',
-      headline: 'Le duo K-Beauty n°1 contre les marques post-acné',
+      headline: 'Le duo K-Beauty star contre les marques post-acné',
       reason:
-        'Tous deux ciblent l’uniformité du teint par des mécanismes complémentaires et à pH très proche, sans sensibiliser la peau.',
-      routineAdvice: 'Peut s’appliquer matin et soir avant votre crème (toujours avec SPF le matin).',
-      phNote: 'pH neutres parfaitement alignés.',
+        'Ils unifient le teint chacun à leur manière, avec une douceur totale et zéro conflit.',
+      routineAdvice: 'Utilise-les matin et soir avant ta crème (toujours avec SPF le matin).',
+      phNote: 'Parfaitement compatibles et très doux.',
     },
   ],
   [
     key('niacinamide', 'acide-azelaique'),
     {
       status: 'synergie',
-      headline: 'Excellent duo rougeurs, pores et imperfections',
+      headline: 'Super duo rougeurs, pores et imperfections',
       reason:
-        'L’acide azélaïque calme l’inflammation visible et les taches pendant que la niacinamide régule le sébum et consolide la barrière.',
-      routineAdvice: 'Niacinamide en premier (texture fluide), puis acide azélaïque en crème-gel.',
-      phNote: 'Tolérance élevée même sur peaux réactives.',
+        'L’acide azélaïque calme les rougeurs et les taches pendant que la niacinamide limite la brillance et renforce la peau.',
+      routineAdvice: 'Niacinamide en premier (plus fluide), puis acide azélaïque.',
+      phNote: 'Bien toléré même sur peau réactive.',
     },
   ],
   [
     key('pdrn', 'peptides'),
     {
       status: 'synergie',
-      headline: 'Le cœur de la tendance biotech 2027',
+      headline: 'Le duo star de la K-Beauty 2027',
       reason:
-        'Présent dans les sérums coréens stars, ce duo mise sur le rebond, l’éclat sain (cloudglow) et la résilience cutanée sans aucun effet irritant.',
-      routineAdvice: 'Idéal matin et soir sur peau propre et légèrement humide, scellé par une crème légère.',
-      phNote: 'pH doux et neutres, zéro friction chimique.',
+        'Présent dans plein de sérums coréens viraux, ce duo mise sur le rebond et l’éclat (effet cloudglow) sans aucune irritation.',
+      routineAdvice: 'Idéal matin et soir sur peau propre et un peu humide, suivi d’une crème légère.',
+      phNote: 'Doux, neutres et zéro friction.',
     },
   ],
   [
     key('pdrn', 'ceramides'),
     {
       status: 'synergie',
-      headline: 'Routine « derm recovery » apaisante complète',
+      headline: 'Routine apaisante complète',
       reason:
-        'Le PDRN soutient la sensation de récupération et d’éclat tandis que les céramides scellent les lipides de la barrière cutanée.',
-      routineAdvice: 'Sérum PDRN suivi d’une crème riche en céramides, parfait après un hiver froid.',
-      phNote: 'Complémentarité eau + lipides.',
+        'Le PDRN donne de l’éclat et du rebond pendant que les céramides gardent l’hydratation bien enfermée.',
+      routineAdvice: 'Sérum ou toner PDRN suivi d’une crème aux céramides.',
+      phNote: 'Hydratation en eau + lipides protecteurs.',
     },
   ],
   [
     key('centella-asiatica', 'ectoine'),
     {
       status: 'synergie',
-      headline: 'Combo SOS barrière cutanée fragilisée',
+      headline: 'Combo SOS peau sensibilisée',
       reason:
-        'Deux références absolues de l’apaisement : la centella calme les rougeurs visibles et l’ectoïne retient durablement l’hydratation.',
-      routineAdvice: 'Utilisez matin et soir lors d’une pause d’exfoliants ou en période de froid.',
+        'Deux champions de l’apaisement : la centella calme les rougeurs et l’ectoïne retient l’eau longtemps.',
+      routineAdvice: 'À utiliser matin et soir pendant une pause d’exfoliants ou quand il fait froid.',
       phNote: 'Zéro potentiel irritant.',
     },
   ],
@@ -589,9 +589,9 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'Routine « peau reposée » venue de Corée',
       reason:
-        'Les ferments postbiotiques équilibrent le microbiome et l’hydratation de surface tandis que le NAD+ cible l’aspect terne et fatigué.',
+        'Les ferments apaisent et hydratent la surface de la peau pendant que le NAD+ réveille le teint terne.',
       routineAdvice: 'Essence fermentée → sérum ou brume NAD+ → crème légère → SPF.',
-      phNote: 'Synergie K-Beauty 2027 sans irritation.',
+      phNote: 'Synergie douce sans irritation.',
     },
   ],
   [
@@ -600,9 +600,9 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'Hydratation + scellage parfait',
       reason:
-        'L’acide hyaluronique attire l’eau dans la couche superficielle ; les céramides l’empêchent de s’évaporer pour un confort durable.',
-      routineAdvice: 'Acide hyaluronique sur peau légèrement humide, puis crème aux céramides aussitôt.',
-      phNote: 'La base universelle de toute routine.',
+        'L’acide hyaluronique attire l’eau ; les céramides l’empêchent de s’évaporer pour une peau douce toute la journée.',
+      routineAdvice: 'Acide hyaluronique sur peau un peu humide, puis crème aux céramides tout de suite.',
+      phNote: 'La base simple de toute bonne routine.',
     },
   ],
   [
@@ -611,8 +611,8 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'Double bouclier anti-déshydratation',
       reason:
-        'Association ultra-douce qui repulpe immédiatement tout en renforçant la rétention d’eau face à la climatisation ou au froid.',
-      routineAdvice: 'Convient à 100 % des types de peau matin et soir.',
+        'Ultra doux : repulpe vite la peau tout en l’aidant à garder son eau face au froid ou au chauffage.',
+      routineAdvice: 'Parfait pour tous les types de peau matin et soir.',
       phNote: 'Tolérance irréprochable.',
     },
   ],
@@ -620,11 +620,11 @@ const EXPLICIT_RULES = new Map([
     key('acide-salicylique', 'niacinamide'),
     {
       status: 'synergie',
-      headline: 'Duo de référence contre points noirs et sébum',
+      headline: 'Duo top contre points noirs et brillance',
       reason:
-        'Le BHA libère les pores en profondeur pendant que la niacinamide régule le sébum et limite les rougeurs post-imperfection.',
-      routineAdvice: 'BHA en tonique ou sérum en premier, puis niacinamide (ou BHA le soir et niacinamide matin & soir).',
-      phNote: 'Complémentaire sur peaux mixtes à grasses.',
+        'Le BHA nettoie les pores pendant que la niacinamide calme les rougeurs et l’excès de sébum.',
+      routineAdvice: 'BHA en tonique ou sérum d’abord, puis niacinamide (ou BHA le soir et niacinamide matin & soir).',
+      phNote: 'Complémentaires sur peaux mixtes à grasses.',
     },
   ],
   [
@@ -633,8 +633,8 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'L’alternative douce au duo rétinol + vitamine C',
       reason:
-        'Contrairement au rétinol, le bakuchiol est non irritant et photostable : il se marie avec la vitamine C pour travailler éclat et grain de peau tout en douceur.',
-      routineAdvice: 'Idéal pour les peaux sensibles qui veulent des résultats progressifs sans rougeurs.',
+        'Le bakuchiol n’irrite pas et ne craint pas la lumière : il s’allie à la vitamine C pour l’éclat et le grain de peau sans rougeurs.',
+      routineAdvice: 'Idéal si ta peau sensible ne supporte pas encore le rétinol.',
       phNote: 'Bonne tolérance cutanée.',
     },
   ],
@@ -642,10 +642,10 @@ const EXPLICIT_RULES = new Map([
     key('postbiotiques', 'ceramides'),
     {
       status: 'synergie',
-      headline: 'Soutien complet du microbiome et des lipides',
+      headline: 'Soutien complet de la barrière protectrice',
       reason:
-        'Associe équilibre microbien de surface et réparation lipidique profonde — un pilier des routines minimalistes 2027.',
-      routineAdvice: 'Essence fermentée puis crème céramides matin et soir.',
+        'Associe des ferments apaisants et des lipides réparateurs — parfait pour une routine simple et douce.',
+      routineAdvice: 'Essence fermentée puis crème aux céramides matin et soir.',
       phNote: 'Neutre et apaisant.',
     },
   ],
@@ -692,9 +692,9 @@ export function getPairCompatibility(activeA, activeB) {
     if (other.photosensitizing) {
       return {
         status: 'synergie',
-        headline: 'Indispensable le matin pour protéger votre peau',
-        reason: `${other.name} rend la peau plus sensible aux UV : associer un SPF 30–50+ chaque matin est essentiel pour éviter rougeurs et nouvelles taches.`,
-        routineAdvice: `Appliquez ${other.name} le soir, et le SPF en dernière étape du matin.`,
+        headline: 'Indispensable le matin pour protéger ta peau',
+        reason: `${other.name} rend la peau plus sensible aux UV : un SPF 30 à 50+ chaque matin évite rougeurs et nouvelles taches.`,
+        routineAdvice: `Mets ${other.name} le soir, et le SPF en dernière étape du matin.`,
         phNote: 'Complémentarité indispensable.',
         meta: STATUS_META.synergie,
       };
@@ -702,9 +702,9 @@ export function getPairCompatibility(activeA, activeB) {
     return {
       status: 'compatible',
       headline: 'Totalement compatible : le SPF termine toujours la routine',
-      reason: `Vous pouvez appliquer ${other.name} avant votre protection solaire sans aucune interaction négative.`,
-      routineAdvice: `Laissez absorber ${other.name} 1 minute puis appliquez deux doigts de SPF en dernière étape du matin.`,
-      phNote: 'Aucune incompatibilité de pH.',
+      reason: `Tu peux poser ${other.name} avant ta crème solaire sans aucun problème.`,
+      routineAdvice: `Laisse absorber ${other.name} 1 minute puis applique deux doigts de SPF en dernière étape du matin.`,
+      phNote: 'Aucune incompatibilité.',
       meta: STATUS_META.compatible,
     };
   }
@@ -714,10 +714,10 @@ export function getPairCompatibility(activeA, activeB) {
     const potent = aSoother ? activeB : activeA;
     return {
       status: 'synergie',
-      headline: `${calm.name} amortit parfaitement ${potent.name}`,
-      reason: `Aucun conflit chimique : ${calm.name} apporte confort et soutien à la barrière cutanée pendant que ${potent.name} travaille de façon ciblée.`,
-      routineAdvice: `Placez ${calm.name} dans la même routine que ${potent.name} pour limiter sécheresse et tiraillements.`,
-      phNote: 'Alliance tolérance + efficacité.',
+      headline: `${calm.name} adoucit très bien ${potent.name}`,
+      reason: `Aucun conflit : ${calm.name} apporte du confort pendant que ${potent.name} agit de façon ciblée.`,
+      routineAdvice: `Garde ${calm.name} dans la même routine que ${potent.name} pour limiter sécheresse et tiraillements.`,
+      phNote: 'Duo douceur + efficacité.',
       meta: STATUS_META.synergie,
     };
   }
@@ -725,10 +725,10 @@ export function getPairCompatibility(activeA, activeB) {
   if (sumIrr >= 5 || (RETINOIDS.has(activeA.slug) && RETINOIDS.has(activeB.slug))) {
     return {
       status: 'eviter',
-      headline: 'Redondance ou risque d’irritation trop élevé',
-      reason: `Associer ${activeA.name} et ${activeB.name} dans la même session sollicite excessivement la barrière cutanée sans bénéfice supplémentaire prouvé.`,
-      routineAdvice: `Choisissez un seul de ces deux actifs par routine, ou alternez-les sur des jours distincts.`,
-      phNote: 'Prévention de la sur-sollicitation.',
+      headline: 'Doublon ou risque d’irritation trop élevé',
+      reason: `Associer ${activeA.name} et ${activeB.name} le même soir sollicite trop ta peau sans vrai bénéfice en plus.`,
+      routineAdvice: 'Choisis un seul de ces deux actifs par routine, ou alterne-les un soir sur deux.',
+      phNote: 'Évite d’en faire trop d’un coup.',
       meta: STATUS_META.eviter,
     };
   }
@@ -736,10 +736,10 @@ export function getPairCompatibility(activeA, activeB) {
   if (sumIrr >= 3) {
     return {
       status: 'espacer',
-      headline: 'Possible en alternance pour ménager votre peau',
-      reason: `Ces deux actifs ne se neutralisent pas directement mais cumulent un certain potentiel stimulant (${activeA.name} + ${activeB.name}).`,
-      routineAdvice: `Séparez-les matin et soir ou sur deux soirs distincts, surtout si votre peau est sensible.`,
-      phNote: 'Précaution de tolérance cutanée.',
+      headline: 'Possible en alternance pour ménager ta peau',
+      reason: `Ils ne s’annulent pas directement, mais cumulent un peu trop de puissance ensemble (${activeA.name} + ${activeB.name}).`,
+      routineAdvice: 'Sépare-les matin et soir ou sur deux soirs distincts, surtout si ta peau est sensible.',
+      phNote: 'Précaution de confort.',
       meta: STATUS_META.espacer,
     };
   }
@@ -747,9 +747,9 @@ export function getPairCompatibility(activeA, activeB) {
   return {
     status: 'compatible',
     headline: 'Association douce et sans conflit connu',
-    reason: `${activeA.name} et ${activeB.name} fonctionnent à des niveaux compatibles et peuvent cohabiter dans la même routine sans se neutraliser.`,
-    routineAdvice: 'Appliquez toujours la texture la plus fluide (toner/sérum aqueux) avant la plus riche (crème/huile).',
-    phNote: 'Aucune interaction négative documentée.',
+    reason: `${activeA.name} et ${activeB.name} s’entendent très bien dans la même routine sans se gêner.`,
+    routineAdvice: 'Pose toujours la texture la plus liquide (toner, sérum fluide) avant la plus riche (crème, huile).',
+    phNote: 'Aucune interaction négative connue.',
     meta: STATUS_META.compatible,
   };
 }
@@ -806,7 +806,7 @@ export function evaluateRoutine(selectedSlugs, activesBySlug) {
   if (needsSpf && !hasSpf) barrierScore -= 8;
   barrierScore = Math.max(15, Math.min(100, Math.round(barrierScore)));
 
-  let barrierLabel = 'Barrière sereine';
+  let barrierLabel = 'Peau tranquille';
   let barrierTone = 'ok';
   if (barrierScore < 55) {
     barrierLabel = 'Surcharge active — risque d’irritation';
@@ -827,7 +827,6 @@ export function evaluateRoutine(selectedSlugs, activesBySlug) {
     } else if (act.timing === 'matin') {
       morning.push(act);
     } else if (act.timing === 'soir') {
-      // S'il y a conflit entre deux actifs du soir, mettre le second en alternance
       const conflictsWithExisting = evening.some((ex) => {
         const res = getPairCompatibility(ex, act);
         return res.status === 'eviter' || res.status === 'espacer';
@@ -838,7 +837,6 @@ export function evaluateRoutine(selectedSlugs, activesBySlug) {
         evening.push(act);
       }
     } else {
-      // matin_soir : on répartit intelligemment
       const conflictMorning = morning.some((ex) => {
         const res = getPairCompatibility(ex, act);
         return res.status === 'eviter' || res.status === 'espacer';
@@ -861,13 +859,13 @@ export function evaluateRoutine(selectedSlugs, activesBySlug) {
 
   const alerts = [];
   if (needsSpf && !hasSpf) {
-    alerts.push('Votre sélection contient un actif photosensibilisant : ajoutez un SPF 30 à 50+ chaque matin.');
+    alerts.push('Ta sélection contient un actif sensible au soleil : ajoute un SPF 30 à 50+ chaque matin.');
   }
   if (strongExfoliantCount >= 2) {
-    alerts.push('Vous cumulez plusieurs exfoliants ou actifs forts : espacez-les sur des soirs distincts.');
+    alerts.push('Tu cumules plusieurs exfoliants ou actifs forts : espace-les sur des soirs différents.');
   }
   if (totalIrritation >= 6 && sootherBonus === 0) {
-    alerts.push('Pensez à ajouter un actif apaisant (céramides, centella ou ectoïne) pour protéger votre barrière cutanée.');
+    alerts.push('Pense à ajouter un soin apaisant (céramides, centella ou ectoïne) pour protéger ta peau.');
   }
 
   return {

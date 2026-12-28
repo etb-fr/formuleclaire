@@ -25,7 +25,7 @@ export function renderLayout({
   googleSiteVerification = '',
   pinterestDomainVerify = '',
   ogImagePath = '/assets/og-card.png',
-  disclosureNote = 'Certains liens marchands sont affiliés : Formule Claire peut percevoir une commission sans surcoût pour vous.',
+  disclosureNote = 'Certains liens marchands sont affiliés : Formule Claire peut percevoir une commission sans surcoût pour toi.',
 }) {
   const fullDisclosure = disclosureNote.includes('Partenaire Amazon')
     ? disclosureNote
@@ -177,7 +177,7 @@ export function renderLayout({
         <button type="submit" value="cancel" class="dialog-close" aria-label="Fermer la fenêtre">✕</button>
       </form>
     </div>
-    <p class="dialog-lead">Téléchargez une carte éditoriale prête pour Pinterest (2:3), Story Instagram (9:16) ou WhatsApp.</p>
+    <p class="dialog-lead">Télécharge une carte éditoriale prête pour Pinterest (2:3), Story Instagram (9:16) ou WhatsApp.</p>
     <div class="format-switch" role="group" aria-label="Format de la carte">
       <button type="button" class="chip is-active" data-card-format="pinterest">Pinterest 2:3</button>
       <button type="button" class="chip" data-card-format="story">Story 9:16</button>
@@ -198,12 +198,12 @@ export function renderLayout({
   <!-- Modal connexion & fallback iframe -->
   <dialog id="auth-dialog" class="apothecary-dialog apothecary-dialog-sm" closedby="any" aria-labelledby="auth-dialog-title">
     <div class="dialog-header">
-      <h1 id="auth-dialog-title">Votre espace Formule Claire</h1>
+      <h1 id="auth-dialog-title">Ton espace Formule Claire</h1>
       <form method="dialog">
         <button type="submit" value="cancel" class="dialog-close" aria-label="Fermer la fenêtre">✕</button>
       </form>
     </div>
-    <p id="auth-dialog-desc" class="dialog-lead">Connectez-vous avec Google pour sauvegarder vos routines dans Ma Trousse et voter sur les dupes.</p>
+    <p id="auth-dialog-desc" class="dialog-lead">Connecte-toi avec Google pour sauvegarder tes routines dans Ma Trousse et voter sur les dupes.</p>
     <div id="auth-dialog-status" class="auth-status-box" role="status" aria-live="polite" hidden></div>
     <div class="dialog-actions dialog-actions-stack">
       <button type="button" id="google-signin-btn" class="btn-primary">Continuer avec Google</button>
@@ -214,7 +214,7 @@ export function renderLayout({
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   ${pageDataScript}
-  <script type="module" src="/assets/app.bundle.js?v=9"></script>
+  <script type="module" src="/assets/app.bundle.js?v=10"></script>
 </body>
 </html>`;
 }

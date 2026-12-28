@@ -177,8 +177,8 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
   return `
   <section class="hero-apothecary">
     <p class="eyebrow">Vérificateur skincare indépendant</p>
-    <h1>Mélangez vos actifs sans fragiliser votre peau.</h1>
-    <p class="lead">Vérifiez en un geste si vos sérums sont compatibles, mesurez votre indice barrière cutanée, organisez votre routine matin &amp; soir et comparez les meilleurs dupes d’actifs.</p>
+    <h1>Mélange tes actifs sans fragiliser ta peau.</h1>
+    <p class="lead">Vérifie en un geste si tes sérums sont compatibles, mesure l’équilibre de ta barrière cutanée, organise ta routine matin &amp; soir et compare les meilleurs dupes d’actifs.</p>
     <div class="hero-meta-row" role="region" aria-label="Repères du catalogue" tabindex="0">
       <span class="meta-tag">${actives.length} actifs</span>
       <span class="meta-tag">${VIRAL_PRODUCTS.length} produits viraux</span>
@@ -188,8 +188,8 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
 
   <section class="checker-grid" id="checker-app" aria-label="Vérificateur de routine skincare">
     <div class="surface">
-      <h2>Composez votre routine</h2>
-      <p class="pair-result-body">Recherchez un flacon tendance (The Ordinary, Aroma-Zone, Anua, Medicube…) ou sélectionnez directement vos actifs.</p>
+      <h2>Compose ta routine</h2>
+      <p class="pair-result-body">Recherche un flacon tendance (The Ordinary, Aroma-Zone, Anua, Medicube…) ou sélectionne directement tes actifs.</p>
 
       <search>
         <div class="search-box">
@@ -289,7 +289,7 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
           <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
         </div>
 
-        <section id="verdict-dupes-box" class="verdict-dupes-box"${recommendedDupes.length ? '' : ' hidden'} aria-label="Alternatives recommandées pour votre routine">
+        <section id="verdict-dupes-box" class="verdict-dupes-box"${recommendedDupes.length ? '' : ' hidden'} aria-label="Alternatives recommandées pour ta routine">
           <div class="verdict-dupes-head">
             <h3>Alternatives futées pour cette routine</h3>
             <span class="card-kicker">Liens partenaires</span>
@@ -435,11 +435,11 @@ export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, 
       <h1>Peut-on mélanger ${escapeHtml(activeA.name)} et ${escapeHtml(activeB.name)}&nbsp;?</h1>
       <p style="margin:0;font-weight:600;font-size:1.05rem">${escapeHtml(compatibility.headline)}</p>
       <p class="pair-result-body" style="color:var(--ink)">${escapeHtml(compatibility.reason)}</p>
-      <p class="card-kicker" style="margin:4px 0 0">Note formulatoire : ${escapeHtml(compatibility.phNote)}</p>
+      <p class="card-kicker" style="margin:4px 0 0">Côté pH &amp; texture : ${escapeHtml(compatibility.phNote)}</p>
     </div>
 
     <section class="surface">
-      <h2>Comment les intégrer dans votre routine&nbsp;?</h2>
+      <h2>Comment les intégrer dans ta routine&nbsp;?</h2>
       <p>${escapeHtml(compatibility.routineAdvice)}</p>
       <div class="schedule-grid">
         <div class="schedule-col is-morning">
@@ -505,7 +505,7 @@ export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, 
         </details>
         <details name="faq">
           <summary>Dans quel ordre appliquer ${escapeHtml(activeA.name)} et ${escapeHtml(activeB.name)} ?</summary>
-          <p>En règle générale, appliquez toujours la texture la plus aqueuse en premier (toner, essence, sérum léger), puis la plus riche (émulsion, crème, huile). Si vous devez les espacer, placez l’antioxydant le matin et l’actif rénovateur ou exfoliant le soir.</p>
+          <p>En règle générale, applique toujours la texture la plus légère et fluide en premier (toner, essence, sérum fin), puis la plus riche (émulsion, crème, huile). Si tu dois les espacer, place l’antioxydant le matin et l’actif rénovateur ou exfoliant le soir.</p>
         </details>
         <details name="faq">
           <summary>Faut-il un SPF avec ce duo ?</summary>
@@ -838,15 +838,15 @@ export function renderRoutineDetailPage({ routine, actives, relatedDupes = [], h
 export function renderTroussePage() {
   return `
   <section class="hero-apothecary">
-    <p class="eyebrow">Votre espace personnel</p>
+    <p class="eyebrow">Ton espace personnel</p>
     <h1>Ma Trousse Skincare</h1>
-    <p class="lead">Retrouvez toutes vos routines enregistrées, leur score barrière cutanée et rechargez-les en un tap quand vous ajoutez un nouveau sérum.</p>
+    <p class="lead">Retrouve toutes tes routines enregistrées, leur score barrière cutanée et recharge-les en un tap quand tu ajoutes un nouveau sérum.</p>
   </section>
 
   <section class="surface" id="trousse-app">
     <div id="trousse-signed-out">
-      <h2>Synchronisez votre trousse</h2>
-      <p class="pair-result-body">Connectez-vous avec Google pour enregistrer et retrouver vos routines sur votre téléphone à tout moment.</p>
+      <h2>Synchronise ta trousse</h2>
+      <p class="pair-result-body">Connecte-toi avec Google pour enregistrer et retrouver tes routines sur ton téléphone à tout moment.</p>
       <div class="btn-row">
         <button type="button" id="trousse-signin-btn" class="btn-primary">Continuer avec Google</button>
         <a href="/" class="btn-secondary">Retour au vérificateur</a>
@@ -855,11 +855,11 @@ export function renderTroussePage() {
 
     <div id="trousse-signed-in" hidden>
       <div class="dupe-top" style="margin-bottom:14px">
-        <h2 style="margin:0">Vos routines sauvegardées</h2>
+        <h2 style="margin:0">Tes routines sauvegardées</h2>
         <button type="button" id="trousse-signout-btn" class="btn-ghost">Se déconnecter</button>
       </div>
       <div id="trousse-list" class="cards-grid"></div>
-      <p id="trousse-empty" class="pair-result-body" hidden>Vous n’avez pas encore sauvegardé de routine. Composez votre sélection sur la page d’accueil puis cliquez sur « Sauvegarder dans Ma Trousse ».</p>
+      <p id="trousse-empty" class="pair-result-body" hidden>Tu n’as pas encore sauvegardé de routine. Compose ta sélection sur la page d’accueil puis appuie sur « Sauvegarder dans Ma Trousse ».</p>
     </div>
   </section>
   `;
@@ -873,7 +873,7 @@ export function renderAdminPage({ actives, dupes }) {
   <section class="hero-apothecary">
     <p class="eyebrow">Gestion mobile</p>
     <h1>Espace éditeur</h1>
-    <p class="lead">Ajoutez un dupe viral, mettez à jour vos identifiants d’affiliation ou consultez les clics directement depuis votre téléphone.</p>
+    <p class="lead">Ajoute un dupe viral, mets à jour tes identifiants d’affiliation ou consulte les clics directement depuis ton téléphone.</p>
   </section>
 
   <div class="stats-strip">
@@ -893,7 +893,7 @@ export function renderAdminPage({ actives, dupes }) {
 
   <section class="surface" id="admin-gate">
     <h2>Accès réservé</h2>
-    <p class="pair-result-body">Connectez-vous avec le compte Google administrateur pour modifier le catalogue et les liens affiliés.</p>
+    <p class="pair-result-body">Connecte-toi avec le compte Google administrateur pour modifier le catalogue et les liens affiliés.</p>
     <div class="btn-row">
       <button type="button" id="admin-signin-btn" class="btn-primary">Continuer avec Google</button>
     </div>
@@ -910,17 +910,17 @@ export function renderAdminPage({ actives, dupes }) {
         </div>
       </div>
       <p class="gsc-hint">
-        Collez votre code ou balise HTML de vérification (Google ou Pinterest) puis soumettez le sitemap :
+        Colle ton code ou ta balise HTML de vérification (Google ou Pinterest) puis soumets le sitemap :
         <strong class="mono">https://formuleclaire.cloud.run/sitemap.xml</strong>
       </p>
       <form id="admin-seo-form" class="form-grid">
         <div class="field">
           <label for="seo-gsc-token">Balise Google Search Console (<code>google-site-verification</code>)</label>
-          <input id="seo-gsc-token" name="googleSiteVerification" type="text" placeholder="Collez le code ou <meta name=&quot;google-site-verification&quot; ...>" autocomplete="off">
+          <input id="seo-gsc-token" name="googleSiteVerification" type="text" placeholder="Colle le code ou <meta name=&quot;google-site-verification&quot; ...>" autocomplete="off">
         </div>
         <div class="field">
           <label for="seo-pinterest-token">Balise Pinterest (<code>p:domain_verify</code>)</label>
-          <input id="seo-pinterest-token" name="pinterestDomainVerify" type="text" placeholder="Collez le code ou <meta name=&quot;p:domain_verify&quot; ...>" autocomplete="off">
+          <input id="seo-pinterest-token" name="pinterestDomainVerify" type="text" placeholder="Colle le code ou <meta name=&quot;p:domain_verify&quot; ...>" autocomplete="off">
         </div>
         <div>
           <button type="submit" class="btn-primary">Enregistrer les balises SEO</button>
@@ -930,7 +930,7 @@ export function renderAdminPage({ actives, dupes }) {
 
     <section class="surface section-block">
       <h2>Insights trafic &amp; recherches (RGPD, sans cookies)</h2>
-      <p class="gsc-hint">Repérez les produits viraux demandés et les pages qui attirent le plus de visiteuses pour prioriser vos prochains dupes.</p>
+      <p class="gsc-hint">Repère les produits viraux demandés et les pages qui attirent le plus de visiteuses pour prioriser tes prochains dupes.</p>
       <div class="admin-insights-grid">
         <div class="insight-block">
           <h3>Recherches sans résultat</h3>
@@ -1057,7 +1057,7 @@ export function renderAdminPage({ actives, dupes }) {
 
     <section class="surface section-block">
       <h2>Liens Amazon directs (ASIN)</h2>
-      <p class="gsc-hint">Collez un ASIN (ex : <code>B0…</code>) ou une URL produit Amazon.fr pour passer un dupe en lien direct <code>/dp/</code>.</p>
+      <p class="gsc-hint">Colle un ASIN (ex : <code>B0…</code>) ou une URL produit Amazon.fr pour passer un dupe en lien direct <code>/dp/</code>.</p>
       <div id="admin-amazon-links" class="admin-link-list"></div>
     </section>
 
@@ -1243,14 +1243,14 @@ export function renderLegalPage({ disclosureNote }) {
     <h1>Mentions légales, disclaimer cosmétique et confidentialité</h1>
 
     <h2>Avertissement cosmétique</h2>
-    <p>Les informations proposées sur <strong>Formule Claire</strong> sont fournies à titre purement informatif et pédagogique sur les ingrédients cosmétiques courants. Elles ne constituent en aucun cas un avis médical, un diagnostic dermatologique ni une prescription. En cas d’acné sévère, d’eczéma, de rosacée, de grossesse, d’allaitement ou de réaction cutanée persistante, consultez un dermatologue ou un pharmacien.</p>
+    <p>Les informations proposées sur <strong>Formule Claire</strong> sont fournies à titre purement informatif et pédagogique sur les ingrédients cosmétiques courants. Elles ne constituent en aucun cas un avis médical, un diagnostic dermatologique ni une prescription. En cas d’acné sévère, d’eczéma, de rosacée, de grossesse, d’allaitement ou de réaction cutanée persistante, consulte un dermatologue ou un pharmacien.</p>
 
     <h2>Transparence sur l’affiliation</h2>
     <p><strong>${escapeHtml(fullDisclosure)}</strong></p>
     <p>Les prix affichés sur les fiches comparatives sont des <strong>prix indicatifs constatés en boutique</strong> et peuvent évoluer librement sur les sites marchands (Amazon, Sephora, Nocibé). Ils ne constituent pas un relevé tarifaire en temps réel. Les scores de similitude reposent sur les actifs clés déclarés et les retours communautaires.</p>
 
     <h2>Données personnelles (RGPD)</h2>
-    <p>Vous pouvez utiliser le vérificateur de routine et consulter l’ensemble des fiches sans créer de compte. Lorsque vous choisissez de vous connecter avec Google, nous utilisons uniquement votre identifiant et votre adresse e-mail afin de sauvegarder vos routines personnelles dans « Ma Trousse » et d’éviter les votes multiples sur les dupes. Vous pouvez supprimer vos routines à tout moment depuis votre trousse.</p>
+    <p>Tu peux utiliser le vérificateur de routine et consulter l’ensemble des fiches sans créer de compte. Lorsque tu choisis de te connecter avec Google, nous utilisons uniquement ton identifiant et ton adresse e-mail afin de sauvegarder tes routines personnelles dans « Ma Trousse » et d’éviter les votes multiples sur les dupes. Tu peux supprimer tes routines à tout moment depuis ta trousse.</p>
   </article>
   `;
 }
