@@ -2129,3 +2129,77 @@ dialog::backdrop {
   font-size: 0.82rem;
   color: var(--ink-soft);
 }
+
+/* Éditeur rapide de liens Amazon directs (ASIN) dans /admin */
+.admin-link-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-link-card {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-link-title {
+  font-size: 0.85rem;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-link-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--bg-tinted);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.admin-link-badge.is-direct {
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
+.admin-link-form {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-link-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.admin-link-form button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+}

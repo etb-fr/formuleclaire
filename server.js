@@ -18,6 +18,7 @@ import {
   recordDupeClick,
   submitDupeVote,
   upsertDupe,
+  updateDupeAffiliateLinks,
   deleteDupe,
   updateActive,
   updateAffiliateConfig,
@@ -176,7 +177,7 @@ app.get('/', async (req, res) => {
       products: VIRAL_PRODUCTS,
       preselected: rawPre.slice(0, 12),
     },
-    body: renderHomePage({ actives, dupes, routines: ROUTINE_GUIDES, preselected: rawPre }),
+    body: renderHomePage({ actives, dupes, routines: ROUTINE_GUIDES, preselected: rawPre, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   res.status(200).send(html);
 });
@@ -269,7 +270,7 @@ app.get('/melanger/:pairSlug', async (req, res) => {
         eveningAlt: evalRes.eveningAlt.map((x) => x.name),
       },
     },
-    body: renderPairPage({ activeA, activeB, compatibility, relatedDupes, actives }),
+    body: renderPairPage({ activeA, activeB, compatibility, relatedDupes, actives, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   return res.status(200).send(html);
 });
@@ -318,7 +319,7 @@ app.get('/actifs/:slug', async (req, res) => {
     activeNav: 'actifs',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
-    body: renderActifDetailPage({ active, actives, relatedDupes }),
+    body: renderActifDetailPage({ active, actives, relatedDupes, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   return res.status(200).send(html);
 });
@@ -335,7 +336,7 @@ app.get('/dupes', async (req, res) => {
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
     pageData: { page: 'dupes' },
-    body: renderDupesIndexPage({ dupes, actives }),
+    body: renderDupesIndexPage({ dupes, actives, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   res.status(200).send(html);
 });
@@ -389,7 +390,7 @@ app.get('/dupes/:slug', async (req, res) => {
         disagreeCount: dupe.disagreeCount,
       },
     },
-    body: renderDupeDetailPage({ dupe, active, otherDupes, actives }),
+    body: renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   return res.status(200).send(html);
 });
@@ -411,7 +412,7 @@ app.get('/routines', async (req, res) => {
 });
 
 app.get('/routines/:slug', async (req, res) => {
-  const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
   const routine = ROUTINE_GUIDES.find((r) => r.slug === req.params.slug);
   if (!routine) {
     return res.status(404).send(
@@ -429,6 +430,7 @@ app.get('/routines/:slug', async (req, res) => {
   }
   const canonicalPath = `/routines/${routine.slug}`;
   if (isHumanRequest(req)) recordPageView(canonicalPath);
+  const relatedDupes = dupes.filter((d) => routine.activeSlugs.includes(d.activeSlug)).slice(0, 4);
   const html = renderLayout({
     title: `${routine.title} (${routine.budget})`,
     description: routine.subtitle,
@@ -437,7 +439,7 @@ app.get('/routines/:slug', async (req, res) => {
     activeNav: 'routines',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
-    body: renderRoutineDetailPage({ routine, actives }),
+    body: renderRoutineDetailPage({ routine, actives, relatedDupes, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   return res.status(200).send(html);
 });
@@ -569,6 +571,15 @@ app.put('/api/admin/affiliate', requireAdmin, async (req, res) => {
 app.post('/api/admin/dupes', requireAdmin, async (req, res) => {
   try {
     const saved = await upsertDupe(req.body || {});
+    return res.json({ ok: true, dupe: saved });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/admin/dupes/:slug/links', requireAdmin, async (req, res) => {
+  try {
+    const saved = await updateDupeAffiliateLinks(req.params.slug, req.body || {});
     return res.json({ ok: true, dupe: saved });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: err.message });

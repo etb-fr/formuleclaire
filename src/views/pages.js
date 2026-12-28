@@ -26,7 +26,7 @@ function computeDupeMetrics(dupe) {
   return { orig10, dupe10, savingsEur, savingsPct, totalVotes, agreePct };
 }
 
-export function renderDupeCard(dupe, activeMap, { showDetailLink = true } = {}) {
+export function renderDupeCard(dupe, activeMap, { showDetailLink = true, hasAwin = false } = {}) {
   const m = computeDupeMetrics(dupe);
   const act = activeMap.get(dupe.activeSlug);
   const actName = act ? act.name : dupe.activeSlug;
@@ -35,10 +35,11 @@ export function renderDupeCard(dupe, activeMap, { showDetailLink = true } = {}) 
   if (dupe.amazonUrl) {
     merchantLinks.push({ label: 'Voir sur Amazon', shortLabel: 'Amazon', href: `/go/${escapeHtml(dupe.slug)}/amazon` });
   }
-  if (dupe.sephoraUrl) {
+  const showOtherMerchants = hasAwin || !dupe.amazonUrl;
+  if (showOtherMerchants && dupe.sephoraUrl) {
     merchantLinks.push({ label: 'Voir sur Sephora', shortLabel: 'Sephora', href: `/go/${escapeHtml(dupe.slug)}/sephora` });
   }
-  if (dupe.nocibeUrl) {
+  if (showOtherMerchants && dupe.nocibeUrl) {
     merchantLinks.push({ label: 'Voir sur Nocibé', shortLabel: 'Nocibé', href: `/go/${escapeHtml(dupe.slug)}/nocibe` });
   }
   const primaryMerchant = merchantLinks[0] || null;
@@ -153,7 +154,7 @@ function renderVerdictDupeItem({ dupe, metrics }) {
   </article>`;
 }
 
-export function renderHomePage({ actives, dupes, routines, preselected = [] }) {
+export function renderHomePage({ actives, dupes, routines, preselected = [], hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const families = ['Tous', 'Tendances 2027', ...new Set(actives.map((a) => a.family))];
   const initialSlugs = preselected.length ? preselected : ['niacinamide', 'retinol', 'ceramides'];
@@ -357,7 +358,7 @@ export function renderHomePage({ actives, dupes, routines, preselected = [] }) {
       <a href="/dupes" class="section-link">Voir les ${dupes.length} comparatifs →</a>
     </div>
     <div class="cards-grid">
-      ${featuredDupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+      ${featuredDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
     </div>
   </section>
 
@@ -384,7 +385,7 @@ export function renderHomePage({ actives, dupes, routines, preselected = [] }) {
   `;
 }
 
-export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, actives }) {
+export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, actives, hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const evalRes = evaluateRoutine([activeA.slug, activeB.slug], activeMap);
 
@@ -463,7 +464,7 @@ export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, 
         ? `<section class="section-block">
             <h2>Dupes &amp; alternatives contenant ces actifs</h2>
             <div class="cards-grid">
-              ${relatedDupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+              ${relatedDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
             </div>
           </section>`
         : ''
@@ -565,7 +566,7 @@ export function renderActifsIndexPage({ actives }) {
   `;
 }
 
-export function renderActifDetailPage({ active, actives, relatedDupes }) {
+export function renderActifDetailPage({ active, actives, relatedDupes, hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const timingLabel = active.timing === 'matin' ? 'Matin' : active.timing === 'soir' ? 'Soir' : 'Matin & Soir';
   const others = actives.filter((x) => x.slug !== active.slug);
@@ -621,7 +622,7 @@ export function renderActifDetailPage({ active, actives, relatedDupes }) {
         ? `<section class="section-block">
             <h2>Dupes &amp; soins au ${escapeHtml(active.name)}</h2>
             <div class="cards-grid">
-              ${relatedDupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+              ${relatedDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
             </div>
           </section>`
         : ''
@@ -630,7 +631,7 @@ export function renderActifDetailPage({ active, actives, relatedDupes }) {
   `;
 }
 
-export function renderDupesIndexPage({ dupes, actives }) {
+export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const categories = ['Toutes', ...new Set(dupes.map((d) => d.category))];
 
@@ -663,12 +664,12 @@ export function renderDupesIndexPage({ dupes, actives }) {
   <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
 
   <div class="cards-grid" id="dupes-list">
-    ${dupes.map((d) => renderDupeCard(d, activeMap)).join('')}
+    ${dupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
   </div>
   `;
 }
 
-export function renderDupeDetailPage({ dupe, active, otherDupes, actives }) {
+export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const m = computeDupeMetrics(dupe);
 
@@ -686,7 +687,7 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives }) {
     <h1>Dupe ${escapeHtml(dupe.originalBrand)} ${escapeHtml(dupe.originalName)}</h1>
     <p class="lead">Notre analyse comparative face à ${escapeHtml(dupe.dupeBrand)} ${escapeHtml(dupe.dupeName)} (similitude formulatoire ${dupe.similarityScore}%).</p>
 
-    ${renderDupeCard(dupe, activeMap, { showDetailLink: false })}
+    ${renderDupeCard(dupe, activeMap, { showDetailLink: false, hasAwin })}
 
     <div class="btn-row">
       <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
@@ -710,7 +711,7 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives }) {
         ? `<section class="section-block">
             <h2>Autres dupes à découvrir</h2>
             <div class="cards-grid">
-              ${otherDupes.slice(0, 4).map((d) => renderDupeCard(d, activeMap)).join('')}
+              ${otherDupes.slice(0, 4).map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
             </div>
           </section>`
         : ''
@@ -742,7 +743,7 @@ export function renderRoutinesIndexPage({ routines, actives }) {
   `;
 }
 
-export function renderRoutineDetailPage({ routine, actives }) {
+export function renderRoutineDetailPage({ routine, actives, relatedDupes = [], hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   return `
   <nav class="breadcrumb" aria-label="Fil d’Ariane">
@@ -792,6 +793,18 @@ export function renderRoutineDetailPage({ routine, actives }) {
           .join('')}
       </div>
     </section>
+
+    ${
+      relatedDupes.length
+        ? `<section class="section-block">
+            <h2>Produits &amp; dupes associés à cette routine</h2>
+            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+            <div class="cards-grid">
+              ${relatedDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
+            </div>
+          </section>`
+        : ''
+    }
   </article>
   `;
 }
@@ -992,8 +1005,8 @@ export function renderAdminPage({ actives, dupes }) {
           <textarea id="dupe-diff" name="keyDifferences"></textarea>
         </div>
         <div class="field">
-          <label for="dupe-amazon">URL Amazon FR</label>
-          <input id="dupe-amazon" name="amazonUrl" type="url">
+          <label for="dupe-amazon">URL Amazon FR ou ASIN (ex : B0...)</label>
+          <input id="dupe-amazon" name="amazonUrl" type="text" placeholder="ex : B08XYZ1234 ou https://www.amazon.fr/dp/...">
         </div>
         <div class="field">
           <label for="dupe-sephora">URL Sephora FR</label>
@@ -1007,6 +1020,12 @@ export function renderAdminPage({ actives, dupes }) {
           <button type="submit" class="btn-primary">Publier le dupe</button>
         </div>
       </form>
+    </section>
+
+    <section class="surface section-block">
+      <h2>Liens Amazon directs (ASIN)</h2>
+      <p class="gsc-hint">Collez un ASIN (ex : <code>B0…</code>) ou une URL produit Amazon.fr pour passer un dupe en lien direct <code>/dp/</code>.</p>
+      <div id="admin-amazon-links" class="admin-link-list"></div>
     </section>
 
     <section class="surface section-block">

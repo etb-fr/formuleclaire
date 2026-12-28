@@ -92,6 +92,75 @@ function sanitizeUrl(url) {
   return '';
 }
 
+const AMAZON_SEARCH_ALLOWED_PARAMS = new Set(['k', 'i']);
+const AMAZON_TRACKING_PARAMS = ['crid', 'dib', 'dib_tag', 'qid', 'sprefix', 'ref', 'sr', 'keywords'];
+
+export function normalizeAmazonUrl(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+
+  // ASIN brut (ex: B08XYZ1234)
+  if (/^[a-z0-9]{10}$/i.test(raw)) {
+    return `https://www.amazon.fr/dp/${raw.toUpperCase()}`;
+  }
+
+  const safe = sanitizeUrl(raw);
+  if (!safe) return '';
+
+  try {
+    const u = new URL(safe);
+    if (!u.hostname.includes('amazon.')) {
+      return safe;
+    }
+
+    const asinMatch = u.pathname.match(/\/(?:dp|gp\/product)\/([a-z0-9]{10})(?:[/?]|$)/i);
+    if (asinMatch) {
+      return `https://www.amazon.fr/dp/${asinMatch[1].toUpperCase()}`;
+    }
+
+    if (u.pathname.startsWith('/s')) {
+      for (const p of AMAZON_TRACKING_PARAMS) {
+        u.searchParams.delete(p);
+      }
+      const cleanParams = new URLSearchParams();
+      for (const [k, v] of u.searchParams.entries()) {
+        if (AMAZON_SEARCH_ALLOWED_PARAMS.has(k) && v) {
+          cleanParams.set(k, v);
+        }
+      }
+      if (!cleanParams.has('i')) {
+        cleanParams.set('i', 'beauty');
+      }
+      u.search = cleanParams.toString();
+      u.hash = '';
+      u.hostname = 'www.amazon.fr';
+      return u.toString();
+    }
+
+    return u.toString();
+  } catch {
+    return safe;
+  }
+}
+
+function isAmazonSearchUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return u.hostname.includes('amazon.') && u.pathname.startsWith('/s');
+  } catch {
+    return false;
+  }
+}
+
+function isAmazonDirectProductUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return u.hostname.includes('amazon.') && /\/dp\/[a-z0-9]{10}(?:[/?]|$)/i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
 function normalizeActiveDoc(id, data) {
   return {
     id,
@@ -129,7 +198,7 @@ function normalizeDupeDoc(id, data) {
     similarityScore: Math.min(100, Math.max(0, Number(data.similarityScore) || 80)),
     summary: String(data.summary || ''),
     keyDifferences: String(data.keyDifferences || ''),
-    amazonUrl: sanitizeUrl(data.amazonUrl),
+    amazonUrl: normalizeAmazonUrl(data.amazonUrl),
     sephoraUrl: sanitizeUrl(data.sephoraUrl),
     nocibeUrl: sanitizeUrl(data.nocibeUrl),
     agreeCount: Math.max(0, Math.round(Number(data.agreeCount) || 0)),
@@ -158,7 +227,7 @@ export async function ensureSeeded() {
         console.log(`Seeded ${SEED_ACTIVES.length} actives in Firestore.`);
       }
 
-      const dupesSnap = await db.collection('dupes').limit(1).get();
+      const dupesSnap = await db.collection('dupes').get();
       if (dupesSnap.empty) {
         const batch = db.batch();
         const now = FieldValue.serverTimestamp();
@@ -170,6 +239,53 @@ export async function ensureSeeded() {
         }
         await batch.commit();
         console.log(`Seeded ${SEED_DUPES.length} dupes in Firestore.`);
+      } else {
+        const existingMap = new Map(dupesSnap.docs.map((d) => [d.id, d.data()]));
+        const batch = db.batch();
+        const now = FieldValue.serverTimestamp();
+        let inserted = 0;
+        let updatedLinks = 0;
+
+        for (const item of SEED_DUPES) {
+          const ref = db.collection('dupes').doc(item.slug);
+          const existing = existingMap.get(item.slug);
+          if (!existing) {
+            batch.set(ref, { ...item, updatedAt: now });
+            inserted += 1;
+            continue;
+          }
+
+          const patch = {};
+          const curAmz = String(existing.amazonUrl || '');
+          // Ne jamais écraser un lien direct /dp/ déjà configuré manuellement
+          if (!isAmazonDirectProductUrl(curAmz) && item.amazonUrl) {
+            if (!curAmz || (isAmazonSearchUrl(curAmz) && !curAmz.includes('i=beauty'))) {
+              patch.amazonUrl = item.amazonUrl;
+            }
+          }
+
+          const curSeph = String(existing.sephoraUrl || '');
+          if (curSeph.includes('/recherche/') && item.sephoraUrl && item.sephoraUrl.includes('/p/')) {
+            patch.sephoraUrl = item.sephoraUrl;
+          }
+
+          const curNoc = String(existing.nocibeUrl || '');
+          if (curNoc.includes('/search?') && item.nocibeUrl && item.nocibeUrl.includes('/fr/p/')) {
+            patch.nocibeUrl = item.nocibeUrl;
+          }
+
+          if (Object.keys(patch).length) {
+            patch.updatedAt = now;
+            batch.update(ref, patch);
+            updatedLinks += 1;
+          }
+        }
+
+        if (inserted > 0 || updatedLinks > 0) {
+          await batch.commit();
+          invalidateCache('dupes');
+          console.log(`Synced dupes in Firestore: +${inserted} nouveaux, ${updatedLinks} liens optimisés.`);
+        }
       }
 
       const affRef = db.collection('affiliateConfig').doc('settings');
@@ -266,7 +382,7 @@ export async function getAffiliateConfig() {
 }
 
 export function decorateAffiliateUrl(rawUrl, merchant, config) {
-  const safe = sanitizeUrl(rawUrl);
+  const safe = merchant === 'amazon' ? normalizeAmazonUrl(rawUrl) : sanitizeUrl(rawUrl);
   if (!safe) return '';
 
   try {
@@ -387,7 +503,7 @@ export async function upsertDupe(payload) {
     similarityScore: Math.max(0, Math.min(100, Math.round(Number(payload.similarityScore) || 80))),
     summary: String(payload.summary || '').slice(0, 1200),
     keyDifferences: String(payload.keyDifferences || '').slice(0, 800),
-    amazonUrl: sanitizeUrl(payload.amazonUrl),
+    amazonUrl: normalizeAmazonUrl(payload.amazonUrl),
     sephoraUrl: sanitizeUrl(payload.sephoraUrl),
     nocibeUrl: sanitizeUrl(payload.nocibeUrl),
     agreeCount: existing.exists ? Math.max(0, Number(prev.agreeCount) || 0) : 0,
@@ -399,6 +515,46 @@ export async function upsertDupe(payload) {
   await ref.set(docData);
   invalidateCache('dupes');
   return normalizeDupeDoc(slug, docData);
+}
+
+export async function updateDupeAffiliateLinks(slug, payload = {}) {
+  const cleanSlug = String(slug || '').trim().slice(0, 100);
+  if (!cleanSlug) {
+    const err = new Error('Slug de dupe manquant.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const db = getAdminDb();
+  const ref = db.collection('dupes').doc(cleanSlug);
+  const existing = await ref.get();
+  if (!existing.exists) {
+    const err = new Error('Dupe introuvable.');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const patch = {};
+  if (Object.prototype.hasOwnProperty.call(payload, 'amazonUrl')) {
+    patch.amazonUrl = normalizeAmazonUrl(payload.amazonUrl);
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, 'sephoraUrl')) {
+    patch.sephoraUrl = sanitizeUrl(payload.sephoraUrl);
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, 'nocibeUrl')) {
+    patch.nocibeUrl = sanitizeUrl(payload.nocibeUrl);
+  }
+
+  if (!Object.keys(patch).length) {
+    const err = new Error('Aucun lien à mettre à jour.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  patch.updatedAt = FieldValue.serverTimestamp();
+  await ref.update(patch);
+  invalidateCache('dupes');
+  return normalizeDupeDoc(cleanSlug, { ...existing.data(), ...patch });
 }
 
 export async function deleteDupe(slug) {

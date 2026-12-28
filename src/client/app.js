@@ -1859,6 +1859,67 @@ async function loadAdmin(user) {
       affForm.disclosureNote.value = data.affiliate.disclosureNote || '';
     }
 
+    const amzLinksEl = document.getElementById('admin-amazon-links');
+    if (amzLinksEl) {
+      const sortedDupes = [...(data.dupes || [])].sort((a, b) => (b.clickCount || 0) - (a.clickCount || 0));
+      amzLinksEl.innerHTML = sortedDupes
+        .map((d) => {
+          const curUrl = String(d.amazonUrl || '');
+          const isDirect = /\/dp\/[a-z0-9]{10}(?:[/?]|$)/i.test(curUrl);
+          return `<div class="admin-link-card" data-link-card="${escapeText(d.slug)}">
+            <div class="admin-link-head">
+              <span class="admin-link-title"><strong>${escapeText(d.dupeBrand)}</strong> ${escapeText(d.dupeName)}</span>
+              <span class="admin-link-badge${isDirect ? ' is-direct' : ''}" data-link-badge>${isDirect ? 'Direct /dp' : 'Recherche /s?'}</span>
+            </div>
+            <form class="admin-link-form" data-admin-link-form="${escapeText(d.slug)}">
+              <input type="text" name="amazonUrl" value="${escapeText(curUrl)}" placeholder="Coller ASIN (B0…) ou URL produit Amazon.fr" aria-label="Lien Amazon ou ASIN pour ${escapeText(d.dupeBrand)} ${escapeText(d.dupeName)}">
+              <button type="submit" class="btn-primary">OK</button>
+            </form>
+          </div>`;
+        })
+        .join('');
+
+      amzLinksEl.querySelectorAll('[data-admin-link-form]').forEach((form) => {
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const slug = form.getAttribute('data-admin-link-form');
+          const input = form.amazonUrl;
+          const btn = form.querySelector('button[type="submit"]');
+          if (!slug || !input) return;
+          if (btn) btn.disabled = true;
+          try {
+            const tok = await user.getIdToken();
+            const patchRes = await fetch(`/api/admin/dupes/${encodeURIComponent(slug)}/links`, {
+              method: 'PATCH',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${tok}`,
+              },
+              body: JSON.stringify({ amazonUrl: input.value.trim() }),
+            });
+            const patchData = await patchRes.json().catch(() => ({}));
+            if (patchRes.ok && patchData.dupe) {
+              const savedUrl = patchData.dupe.amazonUrl || '';
+              input.value = savedUrl;
+              const isDirect = /\/dp\/[a-z0-9]{10}(?:[/?]|$)/i.test(savedUrl);
+              const badge = form.closest('[data-link-card]')?.querySelector('[data-link-badge]');
+              if (badge) {
+                badge.textContent = isDirect ? 'Direct /dp' : 'Recherche /s?';
+                badge.classList.toggle('is-direct', isDirect);
+              }
+              showToast(isDirect ? 'Lien direct Amazon /dp/ activé.' : 'Lien Amazon mis à jour.');
+            } else {
+              showToast(patchData.error || 'Mise à jour impossible.');
+            }
+          } catch {
+            showToast('Erreur réseau lors de la mise à jour.');
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      });
+    }
+
     const tbody = document.getElementById('admin-dupes-tbody');
     if (tbody) {
       tbody.innerHTML = (data.dupes || [])
