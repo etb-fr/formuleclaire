@@ -23,6 +23,7 @@ export function renderLayout({
   body = '',
   pageData = null,
   googleSiteVerification = '',
+  pinterestDomainVerify = '',
   ogImagePath = '/assets/og-card.png',
   disclosureNote = 'Certains liens marchands sont affiliés : Formule Claire peut percevoir une commission sans surcoût pour vous.',
 }) {
@@ -54,6 +55,10 @@ export function renderLayout({
     ? `<meta name="google-site-verification" content="${escapeHtml(googleSiteVerification)}">`
     : '';
 
+  const pinterestMeta = pinterestDomainVerify
+    ? `<meta name="p:domain_verify" content="${escapeHtml(pinterestDomainVerify)}">`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -65,6 +70,7 @@ export function renderLayout({
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   ${gscMeta}
+  ${pinterestMeta}
   <meta name="theme-color" content="#2F4A3C">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:type" content="website">
@@ -84,7 +90,7 @@ export function renderLayout({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/styles.css?v=6">
+  <link rel="stylesheet" href="/assets/styles.css?v=7">
   ${jsonLdScript}
 </head>
 <body>
@@ -137,6 +143,7 @@ export function renderLayout({
         <a href="/actifs">24 actifs</a>
         <a href="/dupes">Dupes d’actifs</a>
         <a href="/routines">Routines</a>
+        <a href="/guides">Guides</a>
         <a href="/mentions-legales">Mentions &amp; Transparence</a>
         <a href="/admin">Espace éditeur</a>
       </div>
@@ -207,7 +214,7 @@ export function renderLayout({
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   ${pageDataScript}
-  <script type="module" src="/assets/app.bundle.js?v=8"></script>
+  <script type="module" src="/assets/app.bundle.js?v=9"></script>
 </body>
 </html>`;
 }

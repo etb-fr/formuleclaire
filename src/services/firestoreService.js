@@ -611,7 +611,7 @@ export async function updateAffiliateConfig(payload) {
   return next;
 }
 
-// --- CONFIGURATION SEO (GOOGLE SEARCH CONSOLE) ---
+// --- CONFIGURATION SEO (GOOGLE SEARCH CONSOLE & PINTEREST) ---
 
 export function extractGoogleVerificationToken(raw) {
   let value = String(raw || '').trim();
@@ -633,37 +633,86 @@ export function extractGoogleVerificationToken(raw) {
   return value;
 }
 
+export function extractPinterestVerificationToken(raw) {
+  let value = String(raw || '').trim();
+  if (!value) return '';
+  if (/<meta/i.test(value) && /content\s*=/i.test(value)) {
+    const match = value.match(/content\s*=\s*["']([^"']+)["']/i);
+    if (!match) {
+      const err = new Error('Code Pinterest invalide.');
+      err.statusCode = 400;
+      throw err;
+    }
+    value = match[1].trim();
+  }
+  if (!/^[A-Za-z0-9._-]{8,128}$/.test(value)) {
+    const err = new Error('Code Pinterest invalide.');
+    err.statusCode = 400;
+    throw err;
+  }
+  return value;
+}
+
 export async function getSiteSeoConfig() {
   const now = Date.now();
   if (cache.seo.data && now - cache.seo.ts < CACHE_TTL_MS) {
     return cache.seo.data;
   }
+  const envGsc = String(process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+  const envPin = String(process.env.PINTEREST_DOMAIN_VERIFY || '').trim();
   try {
     const db = getAdminDb();
     const snap = await db.collection('siteMeta').doc('seo').get();
     if (snap.exists) {
-      const token = String(snap.data()?.googleSiteVerification || '');
-      const cfg = { googleSiteVerification: token };
+      const d = snap.data() || {};
+      const cfg = {
+        googleSiteVerification: String(d.googleSiteVerification || '').trim() || envGsc,
+        pinterestDomainVerify: String(d.pinterestDomainVerify || '').trim() || envPin,
+      };
       cache.seo = { data: cfg, ts: now };
       return cfg;
     }
   } catch (err) {
     console.warn('Lecture Firestore siteMeta/seo échouée:', err.message);
   }
-  const fallback = { googleSiteVerification: String(process.env.GOOGLE_SITE_VERIFICATION || '').trim() };
+  const fallback = {
+    googleSiteVerification: envGsc,
+    pinterestDomainVerify: envPin,
+  };
   cache.seo = { data: fallback, ts: now };
   return fallback;
 }
 
-export async function updateSiteSeoConfig(rawInput) {
-  const token = extractGoogleVerificationToken(rawInput);
+export async function updateSiteSeoConfig(payload) {
   const db = getAdminDb();
-  await db.collection('siteMeta').doc('seo').set({
-    googleSiteVerification: token,
+  const ref = db.collection('siteMeta').doc('seo');
+  const existing = await ref.get();
+  const prev = existing.exists ? existing.data() || {} : {};
+
+  let nextGsc = String(prev.googleSiteVerification || '').trim();
+  let nextPin = String(prev.pinterestDomainVerify || '').trim();
+
+  if (typeof payload === 'string') {
+    nextGsc = extractGoogleVerificationToken(payload);
+  } else if (payload && typeof payload === 'object') {
+    if (Object.prototype.hasOwnProperty.call(payload, 'googleSiteVerification')) {
+      nextGsc = extractGoogleVerificationToken(payload.googleSiteVerification);
+    }
+    if (Object.prototype.hasOwnProperty.call(payload, 'pinterestDomainVerify')) {
+      nextPin = extractPinterestVerificationToken(payload.pinterestDomainVerify);
+    }
+  }
+
+  await ref.set({
+    googleSiteVerification: nextGsc,
+    pinterestDomainVerify: nextPin,
     updatedAt: FieldValue.serverTimestamp(),
   });
   invalidateCache('seo');
-  return { googleSiteVerification: token };
+  return {
+    googleSiteVerification: nextGsc || String(process.env.GOOGLE_SITE_VERIFICATION || '').trim(),
+    pinterestDomainVerify: nextPin || String(process.env.PINTEREST_DOMAIN_VERIFY || '').trim(),
+  };
 }
 
 // --- TÉLÉMÉTRIE ANONYMISÉE (RECHERCHES & PAGES VUES, SANS COOKIES) ---

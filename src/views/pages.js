@@ -154,7 +154,7 @@ function renderVerdictDupeItem({ dupe, metrics }) {
   </article>`;
 }
 
-export function renderHomePage({ actives, dupes, routines, preselected = [], hasAwin = false }) {
+export function renderHomePage({ actives, dupes, routines, guides = [], preselected = [], hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const families = ['Tous', 'Tendances 2027', ...new Set(actives.map((a) => a.family))];
   const initialSlugs = preselected.length ? preselected : ['niacinamide', 'retinol', 'ceramides'];
@@ -382,6 +382,32 @@ export function renderHomePage({ actives, dupes, routines, preselected = [], has
         .join('')}
     </div>
   </section>
+
+  ${
+    guides.length
+      ? `<section class="section-block">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Analyses &amp; conseils pratiques</p>
+              <h2>Guides comparatifs &amp; routines</h2>
+            </div>
+            <a href="/guides" class="section-link">Tous les guides →</a>
+          </div>
+          <div class="cards-grid">
+            ${guides
+              .slice(0, 4)
+              .map(
+                (g) => `<a href="/guides/${escapeHtml(g.slug)}" class="card-link">
+                  <span class="card-kicker">${escapeHtml(g.kicker)} · ${escapeHtml(g.readTime)}</span>
+                  <h3>${escapeHtml(g.title)}</h3>
+                  <p class="pair-result-body">${escapeHtml(g.description)}</p>
+                </a>`
+              )
+              .join('')}
+          </div>
+        </section>`
+      : ''
+  }
   `;
 }
 
@@ -877,20 +903,27 @@ export function renderAdminPage({ actives, dupes }) {
   <div id="admin-panel" hidden>
     <section class="surface">
       <div class="gsc-head">
-        <h2>Indexation Google (Search Console)</h2>
-        <span id="seo-gsc-status" class="gsc-status-pill">Non configurée</span>
+        <h2>Indexation Google &amp; Pinterest</h2>
+        <div class="seo-pills-row">
+          <span id="seo-gsc-status" class="gsc-status-pill">Google inactif</span>
+          <span id="seo-pinterest-status" class="gsc-status-pill">Pinterest inactif</span>
+        </div>
       </div>
       <p class="gsc-hint">
-        Collez votre code ou la balise HTML <code>&lt;meta name=&quot;google-site-verification&quot; …&gt;</code> puis soumettez le sitemap :
+        Collez votre code ou balise HTML de vérification (Google ou Pinterest) puis soumettez le sitemap :
         <strong class="mono">https://formuleclaire.cloud.run/sitemap.xml</strong>
       </p>
       <form id="admin-seo-form" class="form-grid">
         <div class="field">
-          <label for="seo-gsc-token">Code ou balise HTML Google Search Console</label>
+          <label for="seo-gsc-token">Balise Google Search Console (<code>google-site-verification</code>)</label>
           <input id="seo-gsc-token" name="googleSiteVerification" type="text" placeholder="Collez le code ou <meta name=&quot;google-site-verification&quot; ...>" autocomplete="off">
         </div>
+        <div class="field">
+          <label for="seo-pinterest-token">Balise Pinterest (<code>p:domain_verify</code>)</label>
+          <input id="seo-pinterest-token" name="pinterestDomainVerify" type="text" placeholder="Collez le code ou <meta name=&quot;p:domain_verify&quot; ...>" autocomplete="off">
+        </div>
         <div>
-          <button type="submit" class="btn-primary">Enregistrer la balise Google</button>
+          <button type="submit" class="btn-primary">Enregistrer les balises SEO</button>
         </div>
       </form>
     </section>
@@ -1046,6 +1079,156 @@ export function renderAdminPage({ actives, dupes }) {
       </div>
     </section>
   </div>
+  `;
+}
+
+export function renderGuidesIndexPage({ guides = [] }) {
+  return `
+  <section class="hero-apothecary">
+    <p class="eyebrow">Dossiers éditoriaux</p>
+    <h1>Guides skincare &amp; comparatifs dupes</h1>
+    <p class="lead">Des analyses concrètes en français pour choisir les bons actifs, éviter les mélanges irritants et économiser au 10 ml.</p>
+  </section>
+  <div class="cards-grid">
+    ${guides
+      .map(
+        (g) => `<a href="/guides/${escapeHtml(g.slug)}" class="card-link">
+          <span class="card-kicker">${escapeHtml(g.kicker)} · ${escapeHtml(g.readTime)}</span>
+          <h2>${escapeHtml(g.title)}</h2>
+          <p class="pair-result-body">${escapeHtml(g.description)}</p>
+          <p class="card-kicker" style="margin-top:6px">${escapeHtml(g.updatedLabel)}</p>
+        </a>`
+      )
+      .join('')}
+  </div>
+  `;
+}
+
+export function renderGuideDetailPage({ guide, featuredDupes = [], otherGuides = [], actives = [], hasAwin = false }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const firstSection = guide.sections[0] || null;
+  const remainingSections = guide.sections.slice(1);
+  const topDupes = featuredDupes.slice(0, 2);
+  const moreDupes = featuredDupes.slice(2, 4);
+
+  const renderSection = (s) => `
+    <section class="surface guide-section">
+      <h2>${escapeHtml(s.heading)}</h2>
+      ${(s.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+      ${
+        Array.isArray(s.bullets) && s.bullets.length
+          ? `<ul class="guide-bullets">${s.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
+          : ''
+      }
+    </section>
+  `;
+
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/guides">Guides</a></li>
+      <li aria-current="page">${escapeHtml(guide.kicker)}</li>
+    </ol>
+  </nav>
+
+  <article class="guide-article">
+    <header class="surface">
+      <div class="guide-meta-row">
+        <span class="meta-tag">${escapeHtml(guide.kicker)}</span>
+        <span class="meta-tag">${escapeHtml(guide.readTime)}</span>
+        <span class="meta-tag">${escapeHtml(guide.updatedLabel)}</span>
+      </div>
+      <h1>${escapeHtml(guide.title)}</h1>
+      <p class="lead">${escapeHtml(guide.lead)}</p>
+      <div class="guide-takeaway">
+        <strong>L’essentiel à retenir</strong>
+        ${escapeHtml(guide.keyTakeaway)}
+      </div>
+      <div class="btn-row">
+        <a href="/?actifs=${escapeHtml(guide.checkerPreset)}" class="btn-primary">Tester cette routine dans le vérificateur</a>
+        <a href="/dupes" class="btn-secondary">Voir tous les dupes</a>
+      </div>
+    </header>
+
+    ${firstSection ? renderSection(firstSection) : ''}
+
+    ${
+      topDupes.length
+        ? `<section class="section-block" style="margin-top:0">
+            <h2>Sélection rapide &amp; prix au 10 ml</h2>
+            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+            <div class="cards-grid">
+              ${topDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
+            </div>
+          </section>`
+        : ''
+    }
+
+    ${remainingSections.map(renderSection).join('')}
+
+    ${
+      moreDupes.length
+        ? `<section class="section-block" style="margin-top:0">
+            <h2>Autres alternatives recommandées</h2>
+            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+            <div class="cards-grid">
+              ${moreDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
+            </div>
+          </section>`
+        : ''
+    }
+
+    ${
+      Array.isArray(guide.relatedPairs) && guide.relatedPairs.length
+        ? `<section class="surface">
+            <h2>Associations d’actifs à vérifier</h2>
+            <p class="pair-result-body">Consulte le verdict détaillé matin / soir pour chaque duo :</p>
+            <div class="guide-pairs-row">
+              ${guide.relatedPairs
+                .map((rp) => `<a href="/melanger/${escapeHtml(rp.slug)}" class="chip">${escapeHtml(rp.label)} →</a>`)
+                .join('')}
+            </div>
+          </section>`
+        : ''
+    }
+
+    ${
+      Array.isArray(guide.faq) && guide.faq.length
+        ? `<section class="surface">
+            <h2>Questions fréquentes</h2>
+            <div class="faq-list">
+              ${guide.faq
+                .map(
+                  (item) => `<details name="faq">
+                    <summary>${escapeHtml(item.q)}</summary>
+                    <p>${escapeHtml(item.a)}</p>
+                  </details>`
+                )
+                .join('')}
+            </div>
+          </section>`
+        : ''
+    }
+
+    ${
+      otherGuides.length
+        ? `<section class="section-block" style="margin-top:0">
+            <h2>Autres guides à lire</h2>
+            <div class="cards-grid">
+              ${otherGuides
+                .map(
+                  (g) => `<a href="/guides/${escapeHtml(g.slug)}" class="card-link">
+                    <span class="card-kicker">${escapeHtml(g.kicker)} · ${escapeHtml(g.readTime)}</span>
+                    <h3>${escapeHtml(g.title)}</h3>
+                  </a>`
+                )
+                .join('')}
+            </div>
+          </section>`
+        : ''
+    }
+  </article>
   `;
 }
 

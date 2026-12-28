@@ -1801,13 +1801,20 @@ async function loadAdmin(user) {
 
     const seoForm = document.getElementById('admin-seo-form');
     const seoStatus = document.getElementById('seo-gsc-status');
+    const pinStatus = document.getElementById('seo-pinterest-status');
     const gscToken = data.seo?.googleSiteVerification || '';
+    const pinToken = data.seo?.pinterestDomainVerify || '';
     if (seoForm) {
       seoForm.googleSiteVerification.value = gscToken;
+      if (seoForm.pinterestDomainVerify) seoForm.pinterestDomainVerify.value = pinToken;
     }
     if (seoStatus) {
-      seoStatus.textContent = gscToken ? 'Balise active' : 'Non configurée';
+      seoStatus.textContent = gscToken ? 'Google actif' : 'Google inactif';
       seoStatus.classList.toggle('is-active', Boolean(gscToken));
+    }
+    if (pinStatus) {
+      pinStatus.textContent = pinToken ? 'Pinterest actif' : 'Pinterest inactif';
+      pinStatus.classList.toggle('is-active', Boolean(pinToken));
     }
 
     const zeroEl = document.getElementById('admin-zero-searches');
@@ -1967,18 +1974,28 @@ document.getElementById('admin-seo-form')?.addEventListener('submit', async (e) 
   const res = await fetch('/api/admin/seo', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ googleSiteVerification: form.googleSiteVerification.value }),
+    body: JSON.stringify({
+      googleSiteVerification: form.googleSiteVerification.value,
+      pinterestDomainVerify: form.pinterestDomainVerify ? form.pinterestDomainVerify.value : '',
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (res.ok && data.seo) {
-    const cleanToken = data.seo.googleSiteVerification || '';
-    form.googleSiteVerification.value = cleanToken;
+    const cleanGsc = data.seo.googleSiteVerification || '';
+    const cleanPin = data.seo.pinterestDomainVerify || '';
+    form.googleSiteVerification.value = cleanGsc;
+    if (form.pinterestDomainVerify) form.pinterestDomainVerify.value = cleanPin;
     const seoStatus = document.getElementById('seo-gsc-status');
+    const pinStatus = document.getElementById('seo-pinterest-status');
     if (seoStatus) {
-      seoStatus.textContent = cleanToken ? 'Balise active' : 'Non configurée';
-      seoStatus.classList.toggle('is-active', Boolean(cleanToken));
+      seoStatus.textContent = cleanGsc ? 'Google actif' : 'Google inactif';
+      seoStatus.classList.toggle('is-active', Boolean(cleanGsc));
     }
-    showToast(cleanToken ? 'Balise Google Search Console enregistrée.' : 'Balise retirée.');
+    if (pinStatus) {
+      pinStatus.textContent = cleanPin ? 'Pinterest actif' : 'Pinterest inactif';
+      pinStatus.classList.toggle('is-active', Boolean(cleanPin));
+    }
+    showToast('Balises SEO enregistrées.');
   } else {
     showToast(data.error || 'Enregistrement impossible.');
   }

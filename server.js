@@ -31,6 +31,7 @@ import {
   VIRAL_PRODUCTS,
 } from './src/data/compatibilityEngine.js';
 import { ROUTINE_GUIDES } from './src/data/routinesGuides.js';
+import { SEO_GUIDES } from './src/data/seoGuides.js';
 import { renderLayout } from './src/views/layout.js';
 import {
   renderHomePage,
@@ -41,6 +42,8 @@ import {
   renderDupeDetailPage,
   renderRoutinesIndexPage,
   renderRoutineDetailPage,
+  renderGuidesIndexPage,
+  renderGuideDetailPage,
   renderTroussePage,
   renderAdminPage,
   renderLegalPage,
@@ -170,6 +173,7 @@ app.get('/', async (req, res) => {
     jsonLd,
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     pageData: {
       page: 'home',
       actives,
@@ -177,7 +181,7 @@ app.get('/', async (req, res) => {
       products: VIRAL_PRODUCTS,
       preselected: rawPre.slice(0, 12),
     },
-    body: renderHomePage({ actives, dupes, routines: ROUTINE_GUIDES, preselected: rawPre, hasAwin: Boolean(aff.awinPublisherId) }),
+    body: renderHomePage({ actives, dupes, routines: ROUTINE_GUIDES, guides: SEO_GUIDES, preselected: rawPre, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   res.status(200).send(html);
 });
@@ -195,6 +199,7 @@ app.get('/melanger/:pairSlug', async (req, res) => {
         baseUrl: getBaseUrl(req),
         disclosureNote: aff.disclosureNote,
         googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
         body: '<section class="surface"><h1>Combinaison introuvable</h1><p>Retournez au vérificateur pour sélectionner deux actifs valides.</p><a href="/" class="btn-primary">Ouvrir le vérificateur</a></section>',
       })
     );
@@ -250,6 +255,7 @@ app.get('/melanger/:pairSlug', async (req, res) => {
     jsonLd,
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     pageData: {
       page: 'pair',
       actives: [activeA, activeB],
@@ -286,6 +292,7 @@ app.get('/actifs', async (req, res) => {
     activeNav: 'actifs',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     body: renderActifsIndexPage({ actives }),
   });
   res.status(200).send(html);
@@ -304,6 +311,7 @@ app.get('/actifs/:slug', async (req, res) => {
         activeNav: 'actifs',
         disclosureNote: aff.disclosureNote,
         googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
         body: '<section class="surface"><h1>Actif introuvable</h1><a href="/actifs" class="btn-primary">Voir tous les actifs</a></section>',
       })
     );
@@ -319,6 +327,7 @@ app.get('/actifs/:slug', async (req, res) => {
     activeNav: 'actifs',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     body: renderActifDetailPage({ active, actives, relatedDupes, hasAwin: Boolean(aff.awinPublisherId) }),
   });
   return res.status(200).send(html);
@@ -335,6 +344,7 @@ app.get('/dupes', async (req, res) => {
     activeNav: 'dupes',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     pageData: { page: 'dupes' },
     body: renderDupesIndexPage({ dupes, actives, hasAwin: Boolean(aff.awinPublisherId) }),
   });
@@ -354,6 +364,7 @@ app.get('/dupes/:slug', async (req, res) => {
         activeNav: 'dupes',
         disclosureNote: aff.disclosureNote,
         googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
         body: '<section class="surface"><h1>Comparatif introuvable</h1><a href="/dupes" class="btn-primary">Voir tous les dupes</a></section>',
       })
     );
@@ -370,6 +381,7 @@ app.get('/dupes/:slug', async (req, res) => {
     activeNav: 'dupes',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     pageData: {
       page: 'dupe-detail',
       dupe: {
@@ -406,6 +418,7 @@ app.get('/routines', async (req, res) => {
     activeNav: 'routines',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     body: renderRoutinesIndexPage({ routines: ROUTINE_GUIDES, actives }),
   });
   res.status(200).send(html);
@@ -424,6 +437,7 @@ app.get('/routines/:slug', async (req, res) => {
         activeNav: 'routines',
         disclosureNote: aff.disclosureNote,
         googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
         body: '<section class="surface"><h1>Routine introuvable</h1><a href="/routines" class="btn-primary">Voir toutes les routines</a></section>',
       })
     );
@@ -439,7 +453,106 @@ app.get('/routines/:slug', async (req, res) => {
     activeNav: 'routines',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     body: renderRoutineDetailPage({ routine, actives, relatedDupes, hasAwin: Boolean(aff.awinPublisherId) }),
+  });
+  return res.status(200).send(html);
+});
+
+app.get('/guides', async (req, res) => {
+  const [aff, seo] = await Promise.all([getAffiliateConfig(), getSiteSeoConfig()]);
+  if (isHumanRequest(req)) recordPageView('/guides');
+  const html = renderLayout({
+    title: 'Guides skincare & comparatifs dupes en France',
+    description:
+      'Guides complets pour choisir les meilleurs dupes skincare en France, construire une routine K-Beauty petit budget, réussir le skin cycling et éviter les mélanges irritants.',
+    canonicalPath: '/guides',
+    baseUrl: getBaseUrl(req),
+    activeNav: 'routines',
+    disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
+    body: renderGuidesIndexPage({ guides: SEO_GUIDES }),
+  });
+  res.status(200).send(html);
+});
+
+app.get('/guides/:slug', async (req, res) => {
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
+  const guide = SEO_GUIDES.find((g) => g.slug === req.params.slug);
+  if (!guide) {
+    return res.status(404).send(
+      renderLayout({
+        title: 'Guide introuvable',
+        description: 'Guide éditorial introuvable.',
+        canonicalPath: req.path,
+        baseUrl: getBaseUrl(req),
+        activeNav: 'routines',
+        disclosureNote: aff.disclosureNote,
+        googleSiteVerification: seo.googleSiteVerification,
+        pinterestDomainVerify: seo.pinterestDomainVerify,
+        body: '<section class="surface"><h1>Guide introuvable</h1><a href="/guides" class="btn-primary">Voir tous les guides</a></section>',
+      })
+    );
+  }
+
+  const canonicalPath = `/guides/${guide.slug}`;
+  if (isHumanRequest(req)) recordPageView(canonicalPath);
+  const dupeBySlug = new Map(dupes.map((d) => [d.slug, d]));
+  const featuredDupes = (guide.featuredDupeSlugs || []).map((s) => dupeBySlug.get(s)).filter(Boolean);
+  const otherGuides = SEO_GUIDES.filter((g) => g.slug !== guide.slug);
+  const baseUrl = getBaseUrl(req);
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: guide.title,
+      description: guide.description,
+      inLanguage: 'fr-FR',
+      mainEntityOfPage: `${baseUrl}${canonicalPath}`,
+      author: { '@type': 'Organization', name: 'Formule Claire' },
+      publisher: { '@type': 'Organization', name: 'Formule Claire', url: baseUrl },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${baseUrl}/guides` },
+        { '@type': 'ListItem', position: 3, name: guide.title, item: `${baseUrl}${canonicalPath}` },
+      ],
+    },
+  ];
+  if (Array.isArray(guide.faq) && guide.faq.length) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: guide.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    });
+  }
+
+  const html = renderLayout({
+    title: guide.metaTitle || guide.title,
+    description: guide.description,
+    canonicalPath,
+    baseUrl,
+    activeNav: 'routines',
+    jsonLd,
+    disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
+    body: renderGuideDetailPage({
+      guide,
+      featuredDupes,
+      otherGuides,
+      actives,
+      hasAwin: Boolean(aff.awinPublisherId),
+    }),
   });
   return res.status(200).send(html);
 });
@@ -454,6 +567,7 @@ app.get('/trousse', async (req, res) => {
     activeNav: 'trousse',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     pageData: { page: 'trousse', actives },
     body: renderTroussePage(),
   });
@@ -470,6 +584,7 @@ app.get('/admin', async (req, res) => {
     activeNav: '',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     pageData: { page: 'admin' },
     body: renderAdminPage({ actives, dupes }),
   });
@@ -486,6 +601,7 @@ app.get('/mentions-legales', async (req, res) => {
     activeNav: '',
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
     body: renderLegalPage({ disclosureNote: aff.disclosureNote }),
   });
   res.status(200).send(html);
@@ -552,7 +668,15 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
 
 app.put('/api/admin/seo', requireAdmin, async (req, res) => {
   try {
-    const saved = await updateSiteSeoConfig(req.body?.googleSiteVerification || '');
+    const body = req.body || {};
+    const payload = {};
+    if (Object.prototype.hasOwnProperty.call(body, 'googleSiteVerification')) {
+      payload.googleSiteVerification = body.googleSiteVerification;
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'pinterestDomainVerify')) {
+      payload.pinterestDomainVerify = body.pinterestDomainVerify;
+    }
+    const saved = await updateSiteSeoConfig(payload);
     return res.json({ ok: true, seo: saved });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: err.message });
@@ -614,7 +738,7 @@ app.get('/robots.txt', (req, res) => {
 app.get('/sitemap.xml', async (req, res) => {
   const [actives, dupes] = await Promise.all([getActives(), getDupes()]);
   const baseUrl = getBaseUrl(req);
-  const urls = ['/', '/actifs', '/dupes', '/routines', '/mentions-legales'];
+  const urls = ['/', '/actifs', '/dupes', '/routines', '/guides', '/mentions-legales'];
 
   for (const a of actives) {
     urls.push(`/actifs/${a.slug}`);
@@ -629,6 +753,9 @@ app.get('/sitemap.xml', async (req, res) => {
   }
   for (const r of ROUTINE_GUIDES) {
     urls.push(`/routines/${r.slug}`);
+  }
+  for (const g of SEO_GUIDES) {
+    urls.push(`/guides/${g.slug}`);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
@@ -648,6 +775,7 @@ app.use(async (req, res) => {
       baseUrl: getBaseUrl(req),
       disclosureNote: aff.disclosureNote,
       googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
       body: '<section class="surface"><h1>Page introuvable</h1><p>La page demandée a été déplacée ou n’existe pas.</p><a href="/" class="btn-primary">Retour à l’accueil</a></section>',
     })
   );
