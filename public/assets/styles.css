@@ -1437,7 +1437,6 @@ li {
 
 .dupe-price.is-original {
   color: var(--ink-soft);
-  text-decoration: line-through;
 }
 
 .dupe-price.is-dupe {
@@ -2625,4 +2624,89 @@ dialog::backdrop {
   .brand-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* --- Proposition épurée : icône filaire, tolérance discrète, 3 mini-puces --- */
+.dupe-kicker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dupe-vessel-icon {
+  flex-shrink: 0;
+  color: var(--sage);
+  opacity: 0.85;
+}
+
+.verdict-orig-ref {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.dupe-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tolerance-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tolerance-pill.is-gentle {
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
+.tolerance-pill.is-moderate {
+  background: var(--bg-tinted);
+  color: var(--ink-muted);
+}
+
+.tolerance-pill.is-progressive {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.dupes-trait-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 14px;
+}
+
+.trait-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.trait-chip:hover {
+  border-color: var(--sage);
+  color: var(--sage-deep);
+}
+
+.trait-chip.is-active {
+  background: var(--sage-tint);
+  border-color: var(--sage);
+  color: var(--sage-deep);
+  font-weight: 600;
 }

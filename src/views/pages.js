@@ -85,11 +85,17 @@ export function buildDupeFaq(dupe, active) {
     },
     {
       q: `Combien économises-tu vraiment au 10 ml ?`,
-      a: `Ramené au 10 ml, ${dupe.originalBrand} revient à environ ${formatEur(m.orig10)} contre ${formatEur(m.dupe10)} pour ${dupe.dupeBrand}, soit -${m.savingsPct} % au 10 ml${m.ratioLabel ? ` (${m.ratioLabel})` : ''}. Prix indicatifs constatés en boutique.`,
+      a: `Ramené au 10 ml, ${dupe.originalBrand} revient à environ ${formatEur(m.orig10)} contre ${formatEur(m.dupe10)} pour ${dupe.dupeBrand}, soit -${m.savingsPct} % au 10 ml${m.ratioLabel ? ` (${m.ratioLabel})` : ''}. Prix indicatifs · prix et disponibilité en temps réel sur le site marchand.`,
     },
     {
       q: `Comment intégrer ce dupe dans ta routine ?`,
       a: `L’actif ${actName} s’utilise ${timingText}.${active?.photosensitizing ? ' Applique un SPF 30 à 50+ chaque matin.' : ''} Vérifie toujours la compatibilité avec tes autres sérums dans le vérificateur avant de superposer.`,
+    },
+    {
+      q: `Où trouver ${dupe.dupeBrand} ${dupe.dupeName} facilement en France ?`,
+      a: ['Aroma-Zone', 'CeraVe', 'The Ordinary', 'Byoma', 'Q+A'].includes(dupe.dupeBrand)
+        ? `${dupe.dupeBrand} se trouve facilement en France (boutique officielle, parapharmacie, Sephora ou Amazon.fr) sans frais de douane. Sur Amazon, privilégie « Vendu et expédié par Amazon » pour plus de sérénité.`
+        : `${dupe.dupeBrand} est disponible sur Amazon.fr, chez Sephora selon les références ou sur des boutiques européennes spécialisées. Privilégie toujours un vendeur expédiant depuis l’UE pour éviter les délais longs et la TVA à l’arrivée.`,
     },
   ];
 }
@@ -171,29 +177,60 @@ function getDupeFilterGroup(dupe) {
   return DUPE_GROUP_MAP.get(dupe?.category) || 'Autres soins';
 }
 
+function getToleranceBadge(active) {
+  const w = Number(active?.irritationWeight ?? 0);
+  if (w === 0) return { label: 'Peau sensible : Doux', tone: 'gentle' };
+  if (w === 1) return { label: 'Tolérance : Modéré', tone: 'moderate' };
+  return { label: 'Actif puissant : Progressif', tone: 'progressive' };
+}
+
+function getDupeTraitFlags(dupe, active) {
+  const fragranceFree = dupe.slug !== 'estee-lauder-anr-vs-missha-time-revolution';
+  const gentle = Boolean(fragranceFree && (active ? Number(active.irritationWeight) === 0 : false));
+  const under15 = Number(dupe.dupePrice) < 15;
+  return { fragranceFree, gentle, under15 };
+}
+
+function renderDupeVesselSvg(category) {
+  const c = String(category || '').toLowerCase();
+  let paths = '<path d="M10 3h4v3l1 2v11a2 2 0 01-2 2h-2a2 2 0 01-2-2V8l1-2V3z"/><path d="M9 12h6"/>';
+  if (c.includes('crème') || c.includes('barrière') && !c.includes('lotion') && !c.includes('essence') || c.includes('rougeurs') && !c.includes('sérum')) {
+    // Pot crème générique
+    paths = '<rect x="5" y="9" width="14" height="10" rx="2"/><path d="M6 9V7a1 1 0 011-1h10a1 1 0 011 1v2"/><path d="M5 13h14"/>';
+  } else if (c.includes('solaire') || c.includes('spf') || c.includes('apaisant')) {
+    // Tube générique
+    paths = '<path d="M7 3h10l-1.5 13h-7L7 3z"/><path d="M9.5 16h5v4h-5z"/><path d="M8.5 7h7"/>';
+  } else if (c.includes('lotion') || c.includes('essence') || c.includes('toner') || c.includes('pdrn') || c.includes('exfoliant')) {
+    // Flacon lotion/toner générique
+    paths = '<rect x="7" y="7" width="10" height="14" rx="2"/><path d="M9.5 7V4a1 1 0 011-1h3a1 1 0 011 1v3"/><path d="M7 12h10"/>';
+  }
+  return `<svg class="dupe-vessel-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
 export function renderDupeCard(dupe, activeMap, { showDetailLink = true, hasAwin = false } = {}) {
   const m = computeDupeMetrics(dupe);
   const act = activeMap.get(dupe.activeSlug);
   const actName = act ? act.name : dupe.activeSlug;
   const groupName = getDupeFilterGroup(dupe);
+  const traits = getDupeTraitFlags(dupe, act);
 
   const merchantLinks = [];
   if (dupe.amazonUrl) {
-    merchantLinks.push({ label: 'Voir sur Amazon', shortLabel: 'Amazon', href: `/go/${escapeHtml(dupe.slug)}/amazon` });
+    merchantLinks.push({ label: 'Voir le prix sur Amazon', shortLabel: 'Amazon', href: `/go/${escapeHtml(dupe.slug)}/amazon` });
   }
   const showOtherMerchants = hasAwin || !dupe.amazonUrl;
   if (showOtherMerchants && dupe.sephoraUrl) {
-    merchantLinks.push({ label: 'Voir sur Sephora', shortLabel: 'Sephora', href: `/go/${escapeHtml(dupe.slug)}/sephora` });
+    merchantLinks.push({ label: 'Voir le prix sur Sephora', shortLabel: 'Sephora', href: `/go/${escapeHtml(dupe.slug)}/sephora` });
   }
   if (showOtherMerchants && dupe.nocibeUrl) {
-    merchantLinks.push({ label: 'Voir sur Nocibé', shortLabel: 'Nocibé', href: `/go/${escapeHtml(dupe.slug)}/nocibe` });
+    merchantLinks.push({ label: 'Voir le prix sur Nocibé', shortLabel: 'Nocibé', href: `/go/${escapeHtml(dupe.slug)}/nocibe` });
   }
   const primaryMerchant = merchantLinks[0] || null;
   const secondaryMerchants = merchantLinks.slice(1);
 
-  return `<article class="dupe-card" data-dupe-slug="${escapeHtml(dupe.slug)}" data-category="${escapeHtml(dupe.category)}" data-group="${escapeHtml(groupName)}" data-active="${escapeHtml(dupe.activeSlug)}">
+  return `<article class="dupe-card" data-dupe-slug="${escapeHtml(dupe.slug)}" data-category="${escapeHtml(dupe.category)}" data-group="${escapeHtml(groupName)}" data-active="${escapeHtml(dupe.activeSlug)}" data-fragrance-free="${traits.fragranceFree ? '1' : '0'}" data-gentle="${traits.gentle ? '1' : '0'}" data-under15="${traits.under15 ? '1' : '0'}">
     <div class="dupe-top">
-      <span class="card-kicker">${escapeHtml(dupe.category)} · ${escapeHtml(actName)}</span>
+      <span class="dupe-kicker-wrap">${renderDupeVesselSvg(dupe.category)}<span class="card-kicker">${escapeHtml(dupe.category)} · ${escapeHtml(actName)}</span></span>
       <span class="saving-badge">-${m.savingsPct}% au 10 ml</span>
     </div>
     <div class="dupe-versus">
@@ -290,11 +327,11 @@ function renderVerdictDupeItem({ dupe, metrics }) {
     <p class="verdict-dupe-title">${escapeHtml(dupe.dupeName)}</p>
     <div class="verdict-dupe-prices">
       <strong class="mono">${formatEur(dupe.dupePrice)}</strong>
-      <span class="dupe-price is-original">${formatEur(dupe.originalPrice)}</span>
+      <span class="verdict-orig-ref">vs ${formatEur(dupe.originalPrice)}</span>
       <span class="dupe-unit">${formatEur(metrics.dupe10)}/10ml</span>
     </div>
     <div class="verdict-dupe-actions">
-      ${merchantKey ? `<a href="/go/${slug}/${merchantKey}" rel="sponsored nofollow noopener" target="_blank" class="btn-primary btn-compact">Voir sur ${merchantName}</a>` : ''}
+      ${merchantKey ? `<a href="/go/${slug}/${merchantKey}" rel="sponsored nofollow noopener" target="_blank" class="btn-primary btn-compact">Voir le prix sur ${merchantName}</a>` : ''}
       <a href="/dupes/${slug}" class="btn-secondary btn-compact">Comparer</a>
     </div>
   </article>`;
@@ -855,12 +892,18 @@ export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
       .join('')}
   </div>
 
+  <div class="dupes-trait-filters" role="group" aria-label="Affiner par préférence">
+    <button type="button" class="trait-chip" data-dupe-trait="gentle" aria-pressed="false">Peau sensible</button>
+    <button type="button" class="trait-chip" data-dupe-trait="fragranceFree" aria-pressed="false">Sans parfum</button>
+    <button type="button" class="trait-chip" data-dupe-trait="under15" aria-pressed="false">&lt; 15 €</button>
+  </div>
+
   <div id="dupes-empty" class="surface-tinted" hidden>
     <p style="margin:0 0 10px">Aucun comparatif ne correspond à cette recherche.</p>
     <button type="button" class="btn-secondary btn-compact" data-request-missing-term="dupes">Demander ce dupe</button>
   </div>
 
-  <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+  <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs · Prix &amp; disponibilité en temps réel sur le site marchand · Liens partenaires</p>
 
   <div class="cards-grid" id="dupes-list">
     ${dupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
@@ -905,7 +948,7 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
   </nav>
 
   <article>
-    <p class="eyebrow">${escapeHtml(dupe.category)} · Économie estimée ${formatEur(m.savingsEur)}</p>
+    <p class="eyebrow">${escapeHtml(dupe.category)} · -${m.savingsPct} % au 10 ml${m.ratioLabel ? ` · ${escapeHtml(m.ratioLabel)}` : ''}</p>
     <h1>Dupe ${escapeHtml(dupe.originalBrand)} ${escapeHtml(dupe.originalName)}</h1>
     <p class="lead">Comparatif complet entre ${escapeHtml(dupe.originalBrand)} ${escapeHtml(dupe.originalName)} et ${escapeHtml(dupe.dupeBrand)} ${escapeHtml(dupe.dupeName)} (actifs proches à ${dupe.similarityScore} %).</p>
 
@@ -914,7 +957,10 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
     <section class="surface section-block unit-price-visual" aria-label="Comparaison visuelle du prix au 10 ml">
       <div class="dupe-top">
         <h2 style="margin:0;font-size:1.05rem">Prix réel au 10 ml</h2>
-        ${m.ratioLabel ? `<span class="ratio-pill mono">${escapeHtml(m.ratioLabel)}</span>` : `<span class="saving-badge">-${m.savingsPct}% au 10 ml</span>`}
+        <div class="dupe-meta-pills">
+          ${active ? `<span class="tolerance-pill is-${getToleranceBadge(active).tone}">${escapeHtml(getToleranceBadge(active).label)}</span>` : ''}
+          ${m.ratioLabel ? `<span class="ratio-pill mono">${escapeHtml(m.ratioLabel)}</span>` : `<span class="saving-badge">-${m.savingsPct}% au 10 ml</span>`}
+        </div>
       </div>
       <div class="unit-bar-row">
         <div class="unit-bar-meta">
@@ -934,7 +980,7 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
           <div class="unit-bar-fill is-dupe" style="width:${m.barDupePct}%"></div>
         </div>
       </div>
-      <p class="card-kicker" style="margin:6px 0 0">Prix indicatifs constatés en boutique · ${m.agreePct} % des ${m.totalVotes} avis confirment ce dupe</p>
+      <p class="card-kicker" style="margin:6px 0 0">Prix indicatifs · Prix &amp; disponibilité en temps réel sur le site marchand · ${m.agreePct} % des ${m.totalVotes} avis confirment ce dupe</p>
     </section>
 
     <div class="btn-row">
@@ -963,7 +1009,7 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
         </div>
       </div>
       <p class="science-limits-card">
-        <strong>À savoir (honnêteté formule) :</strong> le score de similitude (${dupe.similarityScore} %) compare les actifs clés déclarés et les retours communauté. Deux formules peuvent aussi varier par le pH, la texture, le parfum ou la concentration exacte quand la marque ne la publie pas.
+        <strong>À savoir (honnêteté formule) :</strong> le score de similitude (${dupe.similarityScore} %) compare les actifs clés déclarés et les retours communauté. Deux formules peuvent aussi varier par le pH, la texture, le parfum ou la concentration exacte quand la marque ne la publie pas. Marques établies uniquement : sur Amazon, privilégie « Vendu et expédié par Amazon » (ou Sephora / Nocibé) pour éviter les vendeurs tiers non agréés.
       </p>
       <div class="dupes-quick-nav" style="margin-top:14px">
         ${origBrandSlug ? `<a href="/marques/${escapeHtml(origBrandSlug)}" class="chip">Tous les dupes ${escapeHtml(dupe.originalBrand)}</a>` : ''}
@@ -1082,7 +1128,7 @@ export function renderTopDupesPage({ dupes, actives, hasAwin = false }) {
           <div class="top-dupe-meta">
             <span class="top-rank-badge mono">#${idx + 1}</span>
             ${item.metrics.ratioLabel ? `<span class="ratio-pill mono">${escapeHtml(item.metrics.ratioLabel)}</span>` : ''}
-            <span class="card-kicker">Économie ${formatEur(item.metrics.savingsEur)}</span>
+            <span class="card-kicker">-${item.metrics.savingsPct} % au 10 ml</span>
           </div>
           ${renderDupeCard(item.dupe, activeMap, { hasAwin })}
         </div>`
@@ -1264,7 +1310,7 @@ export function renderRoutineDetailPage({ routine, actives, relatedDupes = [], h
       relatedDupes.length
         ? `<section class="section-block">
             <h2>Produits &amp; dupes associés à cette routine</h2>
-            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs · Prix &amp; disponibilité en temps réel sur le site marchand · Liens partenaires</p>
             <div class="cards-grid">
               ${relatedDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
             </div>
@@ -1611,7 +1657,7 @@ export function renderGuideDetailPage({ guide, featuredDupes = [], otherGuides =
       topDupes.length
         ? `<section class="section-block" style="margin-top:0">
             <h2>Sélection rapide &amp; prix au 10 ml</h2>
-            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs · Prix &amp; disponibilité en temps réel sur le site marchand · Liens partenaires</p>
             <div class="cards-grid">
               ${topDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
             </div>
@@ -1625,7 +1671,7 @@ export function renderGuideDetailPage({ guide, featuredDupes = [], otherGuides =
       moreDupes.length
         ? `<section class="section-block" style="margin-top:0">
             <h2>Autres alternatives recommandées</h2>
-            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
+            <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs · Prix &amp; disponibilité en temps réel sur le site marchand · Liens partenaires</p>
             <div class="cards-grid">
               ${moreDupes.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
             </div>

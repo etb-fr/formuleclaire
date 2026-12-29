@@ -465,11 +465,11 @@ function initChecker() {
           <p class="verdict-dupe-title">${escapeText(d.dupeName)}</p>
           <div class="verdict-dupe-prices">
             <strong class="mono">${formatEurClient(d.dupePrice)}</strong>
-            <span class="dupe-price is-original">${formatEurClient(d.originalPrice)}</span>
+            <span class="verdict-orig-ref">vs ${formatEurClient(d.originalPrice)}</span>
             <span class="dupe-unit">${formatEurClient(dupe10)}/10ml</span>
           </div>
           <div class="verdict-dupe-actions">
-            ${merchantKey ? `<a href="/go/${slug}/${merchantKey}" rel="sponsored nofollow noopener" target="_blank" class="btn-primary btn-compact">Voir sur ${merchantName}</a>` : ''}
+            ${merchantKey ? `<a href="/go/${slug}/${merchantKey}" rel="sponsored nofollow noopener" target="_blank" class="btn-primary btn-compact">Voir le prix sur ${merchantName}</a>` : ''}
             <a href="/dupes/${slug}" class="btn-secondary btn-compact">Comparer</a>
           </div>
         </article>`;
@@ -1566,10 +1566,12 @@ function initShareCardDialog() {
 
 function initDupesInteractions() {
   const filterBtns = document.querySelectorAll('[data-dupe-filter]');
+  const traitBtns = document.querySelectorAll('[data-dupe-trait]');
   const dupeCards = document.querySelectorAll('#dupes-list .dupe-card');
   const dupesSearch = document.getElementById('dupes-search-input');
   const dupesEmpty = document.getElementById('dupes-empty');
   let activeCat = 'Toutes';
+  const activeTraits = new Set();
 
   function applyDupesFilter() {
     if (!dupeCards.length) return;
@@ -1580,7 +1582,11 @@ function initDupesInteractions() {
       const catOk = activeCat === 'Toutes' || cardGroup === activeCat;
       const haystack = `${card.textContent || ''} ${card.getAttribute('data-active') || ''}`.toLowerCase();
       const queryOk = !q || haystack.includes(q);
-      const show = catOk && queryOk;
+      let traitsOk = true;
+      if (activeTraits.has('gentle') && card.getAttribute('data-gentle') !== '1') traitsOk = false;
+      if (activeTraits.has('fragranceFree') && card.getAttribute('data-fragrance-free') !== '1') traitsOk = false;
+      if (activeTraits.has('under15') && card.getAttribute('data-under15') !== '1') traitsOk = false;
+      const show = catOk && queryOk && traitsOk;
       card.hidden = !show;
       if (show) visibleCount += 1;
     });
@@ -1593,6 +1599,23 @@ function initDupesInteractions() {
       activeCat = btn.getAttribute('data-dupe-filter') || 'Toutes';
       filterBtns.forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
+      applyDupesFilter();
+    });
+  });
+
+  traitBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const trait = btn.getAttribute('data-dupe-trait');
+      if (!trait) return;
+      if (activeTraits.has(trait)) {
+        activeTraits.delete(trait);
+        btn.classList.remove('is-active');
+        btn.setAttribute('aria-pressed', 'false');
+      } else {
+        activeTraits.add(trait);
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+      }
       applyDupesFilter();
     });
   });
