@@ -13,7 +13,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 88,
     summary:
-      "Même trio star d'acide L-ascorbique à 15 %, vitamine E et acide férulique à pH acide. Le flacon est plus simple et la durée de conservation un peu plus courte, mais le rapport prix/efficacité est imbattable.",
+      "Acide L-ascorbique à 15 %, vitamine E et acide férulique à pH acide, comme chez SkinCeuticals. Le flacon est plus basique et il se conserve un peu moins longtemps, mais l’écart de prix est énorme.",
     keyDifferences: 'Texture plus aqueuse chez Geek & Gorgeous ; à conserver au frais pour ralentir l’oxydation.',
     amazonUrl: 'https://www.amazon.fr/s?k=Geek+Gorgeous+C-Glow+Vitamine+C+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=vitamine%20c%20serum',
@@ -105,7 +105,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 81,
     summary:
-      "Même promesse de teint lumineux grâce à la niacinamide combinée à des actifs hydratants et un complexe barrière, sans le parfum pastèque intense ni les nacres cosmétiques.",
+      "Ce sérum mise sur la niacinamide et des actifs hydratants avec un complexe barrière, sans le parfum pastèque fort ni les nacres cosmétiques de Glow Recipe.",
     keyDifferences: 'Fini glow plus naturel et sans parfum chez Byoma, enrichi en céramides pour les peaux sensibles.',
     amazonUrl: 'https://www.amazon.fr/s?k=Byoma+Brightening+Serum+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-illuminateur-P10043554.html',
@@ -128,7 +128,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 90,
     summary:
-      "L'un des dupes scientifiques les plus respectés d'Europe : même actif star (rétinaldéhyde encapsulé) à concentration quasi identique, texture jaune fluide et prix divisé par plus de 5.",
+      "On retrouve le même actif clé (rétinaldéhyde encapsulé) à un dosage quasi identique, dans une texture jaune fluide pour plus de cinq fois moins cher.",
     keyDifferences: 'Medik8 propose plus de paliers de dosage (1 à 20) et une texture crème plus enveloppante.',
     amazonUrl: 'https://www.amazon.fr/s?k=Geek+Gorgeous+A-Game+5+Retinal+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=retinal%20serum',
@@ -175,7 +175,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 50,
     similarityScore: 89,
     summary:
-      "La référence historique des dupes K-Beauty : base concentrée en Bifida Ferment Lysate et ferments probiotiques pour une peau reposée et rebondie au réveil.",
+      "Base riche en Bifida Ferment Lysate et ferments probiotiques pour retrouver une peau reposée et rebondie au réveil, dans un flacon identique de 50 ml.",
     keyDifferences: 'Version coréenne 5X enrichie en ferments lactiques et niacinamide ; flacon identique 50 ml.',
     amazonUrl: 'https://www.amazon.fr/s?k=Missha+Time+Revolution+Night+Repair+Ampoule+5X+50ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=serum%20bifida%20ferment',
@@ -221,7 +221,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 150,
     similarityScore: 87,
     summary:
-      "Même texture lactée enveloppante aux céramides pour le fini « cloudglow » viral sans tirailler, avec un format légèrement plus généreux (150 ml) et facile à trouver en France.",
+      "Texture lactée aux céramides pour un fini doux et lumineux sans tiraillements. Le flacon Byoma est un peu plus généreux (150 ml) et facile à trouver en France.",
     keyDifferences: 'Version Byoma plus fluide et immédiatement absorbée ; rapport qualité-prix redoutable au 10 ml.',
     amazonUrl: 'https://www.amazon.fr/s?k=Byoma+Hydrating+Milky+Toner+150ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/lotion-tonique-laiteuse-hydratante---lotion-tonique-apaisante-P10055881.html',
@@ -239,7 +239,7 @@ export const SEED_DUPES = [
     originalPrice: 36,
     originalVolumeMl: 170,
     dupeBrand: 'CeraVe',
-    dupeName: 'Crème-Lotion Hydratante Céramides',
+    dupeName: 'Lait Hydratant Céramides',
     dupePrice: 13.5,
     dupeVolumeMl: 236,
     similarityScore: 76,
@@ -267,7 +267,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 82,
     summary:
-      "Même logique de complexe multi-peptides repulpant (Matrixyl, Argireline, acides aminés) à poser sous ta crème hydratante habituelle pour plus de 50 € d'économie.",
+      "Complexe multi-peptides repulpant (Matrixyl, Argireline, acides aminés) à glisser sous ta crème habituelle, avec plus de 50 € d’écart sur la facture.",
     keyDifferences: 'Format sérum (à sceller avec une crème) contre format gel-crème tout-en-un chez Drunk Elephant.',
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Multi-Peptide+HA+Serum+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-multi-peptides-ha---serum-anti-age-P10045394.html',
@@ -279,7 +279,7 @@ export const SEED_DUPES = [
   {
     slug: 'medicube-pdrn-pink-vs-cosrx-pdrn-b5',
     activeSlug: 'pdrn',
-    category: 'Soin PDRN 2027',
+    category: 'Soin PDRN',
     originalBrand: 'Medicube',
     originalName: 'PDRN Pink Peptide Serum',
     originalPrice: 32,
@@ -290,7 +290,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 280,
     similarityScore: 83,
     summary:
-      "La vague PDRN accessible : très grand format 280 ml combinant 5 types de PDRN et vitamine B5 (panthénol) pour apaiser, hydrater et repulper la peau — prix au 10 ml divisé par plus de 15.",
+      "Grand format 280 ml qui réunit 5 types de PDRN et de la vitamine B5 (panthénol) pour apaiser et repulper la peau. Le prix au 10 ml est divisé par plus de 15.",
     keyDifferences: 'Texture toner aqueux très généreuse chez COSRX (280 ml) vs sérum gel rose plus concentré en peptides chez Medicube (30 ml).',
     amazonUrl: 'https://www.amazon.fr/s?k=COSRX+5+PDRN+B5+Vital+Soothing+Toner+280ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=PDRN%20COSRX',
@@ -382,7 +382,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 88,
     summary:
-      "Issu du même groupe formulatoire (DECIEM), ce sérum bleu réunit 1 % de peptides de cuivre GHK-Cu et plusieurs peptides classiques pour presque moitié prix.",
+      "Fabriqué par la même maison mère (DECIEM), ce sérum bleu associe 1 % de peptides de cuivre GHK-Cu et plusieurs peptides classiques pour presque moitié prix.",
     keyDifferences: 'Texture plus visqueuse et hydratante chez The Ordinary, vs texture eau ultra-fluide chez NIOD.',
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Multi-Peptide+Copper+Peptides+1+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-multi-peptides-peptides-de-cuivre-1%25---serum-soin-visage-P10058248.html',
@@ -428,7 +428,7 @@ export const SEED_DUPES = [
     dupeVolumeMl: 30,
     similarityScore: 84,
     summary:
-      "Même dosage de référence à 10 % d'acide azélaïque pour apaiser rougeurs diffuses et marques post-acné, à un tiers du prix.",
+      "On retrouve 10 % d’acide azélaïque pour calmer les rougeurs diffuses et les marques après boutons, à un tiers du prix de Paula's Choice.",
     keyDifferences: "Texture crème-gel silicone plus mate chez The Ordinary (à appliquer en fin de routine), sans BHA ajouté.",
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Azelaic+Acid+Suspension+10+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/suspension-d-acide-azelaique-10%25---serum-eclaircissant-P3921099.html',

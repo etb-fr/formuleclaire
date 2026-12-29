@@ -215,7 +215,7 @@ export async function ensureSeeded() {
 
       const contentMetaRef = db.collection('siteMeta').doc('contentVersion');
       const contentMetaSnap = await contentMetaRef.get();
-      const TARGET_CONTENT_VERSION = 2;
+      const TARGET_CONTENT_VERSION = 3;
       const currentContentVersion = contentMetaSnap.exists ? Number(contentMetaSnap.data()?.version || 0) : 0;
       const needsContentSync = currentContentVersion < TARGET_CONTENT_VERSION;
 

@@ -1,12 +1,13 @@
 /* Formule Claire — Design System Apothicaire Chic (Vanilla CSS, mobile-first) */
 
 :root {
+  color-scheme: light;
   --bg: #f7f4ee;
   --bg-elevated: #fdfbf7;
   --bg-tinted: #efeae0;
   --ink: #1c1f1d;
   --ink-muted: #565d58;
-  --ink-soft: #757c77;
+  --ink-soft: #5b635e;
   --sage: #2f4a3c;
   --sage-deep: #22362c;
   --sage-soft: #e3eae5;
@@ -28,6 +29,10 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --header-h: 64px;
   --tabbar-h: 68px;
+}
+
+@view-transition {
+  navigation: auto;
 }
 
 *,
@@ -258,6 +263,13 @@ canvas {
   background: var(--sage);
   color: #fff;
   border-color: var(--sage);
+}
+
+.btn-auth-pill.is-signed-in:hover,
+.btn-auth-pill.is-signed-in:focus-visible {
+  background: var(--sage-deep);
+  color: #fff;
+  border-color: var(--sage-deep);
 }
 
 @media (min-width: 860px) {
@@ -696,13 +708,21 @@ li {
 
 .family-tabs {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 4px;
+  padding-right: 20px;
   margin-bottom: 12px;
   scrollbar-width: none;
+}
+
+@media (max-width: 859px) {
+  .family-tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
 }
 
 .family-tabs::-webkit-scrollbar {
@@ -1088,6 +1108,20 @@ li {
   color: var(--ink-muted);
 }
 
+.evening-alt-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.evening-alt-note strong {
+  color: var(--amber);
+}
+
 .schedule-grid {
   display: grid;
   gap: 10px;
@@ -1095,7 +1129,21 @@ li {
 }
 
 @media (min-width: 560px) {
-  .schedule-grid {
+  .evening-alt-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.evening-alt-note strong {
+  color: var(--amber);
+}
+
+.schedule-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -1265,6 +1313,11 @@ li {
   box-shadow: var(--shadow-md);
 }
 
+.card-link[data-active-card] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 130px;
+}
+
 .card-kicker {
   font-size: 0.72rem;
   text-transform: uppercase;
@@ -1276,6 +1329,8 @@ li {
 /* Dupe Cards (container-query adaptive) */
 .dupe-card {
   container: dupe / inline-size;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1523,9 +1578,17 @@ li {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 2px 6px;
   font-size: 0.8rem;
   color: var(--ink-soft);
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 2px;
 }
 
 .breadcrumb li + li::before {
@@ -1788,6 +1851,7 @@ dialog::backdrop {
   margin-bottom: 8px;
 }
 
+.dialog-header h2,
 .dialog-header h1 {
   font-size: 1.35rem;
   margin: 0;
@@ -1911,7 +1975,7 @@ dialog::backdrop {
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 8px 16px;
   font-size: 0.84rem;
 }
 
@@ -1946,8 +2010,16 @@ dialog::backdrop {
   .footer-links a,
   .btn-compact,
   .tray-jump-link,
-  .mvb-cta {
+  .mvb-cta,
+  .btn-auth-pill,
+  .guide-pairs-row .chip {
     min-height: 44px;
+  }
+  .pair-result-title {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 0;
   }
 }
 
@@ -2222,7 +2294,8 @@ dialog::backdrop {
   padding: 16px 18px;
   border-radius: var(--radius-md);
   background: var(--sage-tint);
-  border-left: 3px solid var(--sage);
+  border: 1px solid rgba(47, 74, 60, 0.2);
+  box-shadow: inset 4px 0 0 var(--sage);
   font-size: 0.94rem;
   color: var(--ink);
 }

@@ -326,7 +326,7 @@ export const SEED_ACTIVES = [
     slug: 'pdrn',
     name: 'PDRN',
     inci: 'Sodium DNA (Polydeoxyribonucleotide)',
-    family: 'Biotech 2027',
+    family: 'Nouveaux actifs',
     isTrend2027: true,
     shortBenefit: 'Actif star coréen orienté hydratation, éclat et effet peau rebondie.',
     description:
@@ -343,7 +343,7 @@ export const SEED_ACTIVES = [
     slug: 'ectoine',
     name: 'Ectoïne',
     inci: 'Ectoin',
-    family: 'Biotech 2027',
+    family: 'Nouveaux actifs',
     isTrend2027: true,
     shortBenefit: 'Molécule bouclier qui garde l’eau dans la peau et calme les tiraillements.',
     description:
@@ -360,11 +360,11 @@ export const SEED_ACTIVES = [
     slug: 'exosomes',
     name: 'Exosomes cosmétiques',
     inci: 'Plant / Lactobacillus Extracellular Vesicles',
-    family: 'Biotech 2027',
+    family: 'Nouveaux actifs',
     isTrend2027: true,
     shortBenefit: 'Actifs cosmétiques nouvelle génération orientés éclat, fraîcheur et tolérance.',
     description:
-      "Issus de plantes ou de fermentation, les exosomes cosmétiques sont une grande tendance K-Beauty 2026–2027. Dans un sérum doux, ils accompagnent l'aspect apaisé et lumineux de la peau, sans irriter.",
+      "Issus de plantes ou de fermentation, les exosomes cosmétiques sont très présents dans les nouveaux soins coréens. Dans un sérum doux, ils accompagnent l'aspect apaisé et lumineux de la peau, sans irriter.",
     concerns: ['Éclat', 'Longévité', 'Récupération', 'Grain de peau'],
     idealConcentration: 'Selon complexe du laboratoire',
     timing: 'matin_soir',
@@ -377,7 +377,7 @@ export const SEED_ACTIVES = [
     slug: 'nad-plus',
     name: 'NAD+',
     inci: 'Nicotinamide Adenine Dinucleotide',
-    family: 'Biotech 2027',
+    family: 'Nouveaux actifs',
     isTrend2027: true,
     shortBenefit: 'Actif émergent en Corée pour réveiller les teints ternes et fatigués.',
     description:
@@ -394,7 +394,7 @@ export const SEED_ACTIVES = [
     slug: 'postbiotiques',
     name: 'Postbiotiques & Ferments',
     inci: 'Lactobacillus / Galactomyces / Bifida Ferment',
-    family: 'Biotech 2027',
+    family: 'Nouveaux actifs',
     isTrend2027: true,
     shortBenefit: 'Aident à équilibrer la peau, calmer les rougeurs et booster l’hydratation.',
     description:

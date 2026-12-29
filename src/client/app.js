@@ -250,23 +250,22 @@ function initChecker() {
   const mvbScore = document.getElementById('mvb-score');
   const mvbJumpBtn = document.getElementById('mvb-jump-btn');
   const checkerResults = document.getElementById('checker-results');
-  let resultsVisible = false;
 
   function syncMobileVerdictBar() {
-    if (!mobileBar) return;
-    mobileBar.classList.toggle('is-hidden', resultsVisible || selectedSlugs.length === 0);
+    if (!mobileBar || !checkerResults || !appRoot) return;
+    if (selectedSlugs.length === 0) {
+      mobileBar.classList.add('is-hidden');
+      return;
+    }
+    const resultsRect = checkerResults.getBoundingClientRect();
+    const appRect = appRoot.getBoundingClientRect();
+    const resultsStillBelow = resultsRect.top > window.innerHeight - 130;
+    const stillInsideChecker = appRect.bottom > 180;
+    mobileBar.classList.toggle('is-hidden', !(resultsStillBelow && stillInsideChecker));
   }
 
-  if (checkerResults && mobileBar && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        resultsVisible = entries.some((entry) => entry.isIntersecting);
-        syncMobileVerdictBar();
-      },
-      { threshold: 0.12 }
-    );
-    observer.observe(checkerResults);
-  }
+  window.addEventListener('scroll', syncMobileVerdictBar, { passive: true });
+  window.addEventListener('resize', syncMobileVerdictBar, { passive: true });
 
   function scrollToResults(e) {
     e?.preventDefault();
@@ -371,6 +370,16 @@ function initChecker() {
       eveningEl.innerHTML = currentEval.evening.length
         ? currentEval.evening.map((a) => `<li>${escapeText(a.name)}</li>`).join('')
         : '<li>Nettoyant doux &amp; crème</li>';
+    }
+    const eveningAltEl = document.getElementById('evening-alt-note');
+    if (eveningAltEl) {
+      if (currentEval.eveningAlt && currentEval.eveningAlt.length) {
+        eveningAltEl.innerHTML = `<strong>Un autre soir (en alternance) :</strong> ${currentEval.eveningAlt.map((a) => escapeText(a.name)).join(', ')}.`;
+        eveningAltEl.hidden = false;
+      } else {
+        eveningAltEl.innerHTML = '';
+        eveningAltEl.hidden = true;
+      }
     }
 
     // Pairs
@@ -504,7 +513,7 @@ function initChecker() {
       activeButtons.forEach((btn) => {
         if (fam === 'Tous') {
           btn.hidden = false;
-        } else if (fam === 'Tendances 2027') {
+        } else if (fam === 'Nouveautés') {
           btn.hidden = btn.getAttribute('data-trend') !== '1';
         } else {
           btn.hidden = btn.getAttribute('data-family') !== fam;
@@ -565,7 +574,7 @@ function initChecker() {
     scheduleSearchTelemetry(q, 'checker', items.length > 0);
 
     if (!items.length) {
-      suggestionsEl.innerHTML = '<li style="padding:10px 12px;color:#757c77;font-size:0.86rem">Aucun résultat trouvé.</li>';
+      suggestionsEl.innerHTML = '<li style="padding:10px 12px;color:#5b635e;font-size:0.86rem">Aucun résultat trouvé.</li>';
     } else {
       suggestionsEl.innerHTML = items.join('');
     }
@@ -1542,7 +1551,8 @@ function initDupesInteractions() {
     const q = (dupesSearch?.value || '').trim().toLowerCase();
     let visibleCount = 0;
     dupeCards.forEach((card) => {
-      const catOk = activeCat === 'Toutes' || card.getAttribute('data-category') === activeCat;
+      const cardGroup = card.getAttribute('data-group') || card.getAttribute('data-category');
+      const catOk = activeCat === 'Toutes' || cardGroup === activeCat;
       const haystack = `${card.textContent || ''} ${card.getAttribute('data-active') || ''}`.toLowerCase();
       const queryOk = !q || haystack.includes(q);
       const show = catOk && queryOk;
@@ -1636,7 +1646,7 @@ function initActifsInteractions() {
       const isTrend = card.getAttribute('data-trend') === '1';
       const famOk =
         activeFam === 'Tous' ||
-        (activeFam === 'Tendances 2027' ? isTrend : fam === activeFam);
+        (activeFam === 'Nouveautés' ? isTrend : fam === activeFam);
       const haystack = `${card.getAttribute('data-name') || ''} ${card.getAttribute('data-inci') || ''} ${card.textContent || ''}`.toLowerCase();
       const queryOk = !q || haystack.includes(q);
       const show = famOk && queryOk;
@@ -1829,7 +1839,7 @@ async function loadAdmin(user) {
         ? `<ul class="insight-list">${zeroRows
             .map(
               (r) =>
-                `<li class="insight-row"><span class="insight-term"><strong>${escapeText(r.term)}</strong> <small style="color:#757c77">(${escapeText(r.source)})</small></span><span class="insight-pill-miss mono">${r.count}×</span></li>`
+                `<li class="insight-row"><span class="insight-term"><strong>${escapeText(r.term)}</strong> <small style="color:#5b635e">(${escapeText(r.source)})</small></span><span class="insight-pill-miss mono">${r.count}×</span></li>`
             )
             .join('')}</ul>`
         : '<p class="insight-empty">Aucune recherche manquante enregistrée pour le moment.</p>';
@@ -1840,7 +1850,7 @@ async function loadAdmin(user) {
         ? `<ul class="insight-list">${topRows
             .map(
               (r) =>
-                `<li class="insight-row"><span class="insight-term">${escapeText(r.term)} <small style="color:#757c77">(${escapeText(r.source)})</small></span><span class="mono">${r.count}×</span></li>`
+                `<li class="insight-row"><span class="insight-term">${escapeText(r.term)} <small style="color:#5b635e">(${escapeText(r.source)})</small></span><span class="mono">${r.count}×</span></li>`
             )
             .join('')}</ul>`
         : '<p class="insight-empty">Aucune recherche enregistrée pour le moment.</p>';
@@ -1932,7 +1942,7 @@ async function loadAdmin(user) {
       tbody.innerHTML = (data.dupes || [])
         .map(
           (d) => `<tr>
-            <td><strong>${escapeText(d.dupeBrand)}</strong> ${escapeText(d.dupeName)}<br><small style="color:#757c77">vs ${escapeText(d.originalBrand)}</small></td>
+            <td><strong>${escapeText(d.dupeBrand)}</strong> ${escapeText(d.dupeName)}<br><small style="color:#5b635e">vs ${escapeText(d.originalBrand)}</small></td>
             <td class="mono">${d.clickCount || 0}</td>
             <td class="mono">${d.agreeCount || 0} / ${d.disagreeCount || 0}</td>
             <td><button type="button" class="btn-danger" data-admin-del="${escapeText(d.slug)}">Suppr.</button></td>

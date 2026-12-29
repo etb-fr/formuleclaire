@@ -2,7 +2,7 @@ export const ROUTINE_GUIDES = [
   {
     slug: 'acne-petit-budget',
     title: 'Routine imperfections petit budget',
-    subtitle: 'Environ 32 € pour cibler points noirs, brillance et petits boutons sans décaper ta peau.',
+    subtitle: 'Quatre essentiels simples pour cibler points noirs, brillance et petits boutons sans décaper ta peau.',
     budget: '~32 €',
     skinType: 'Peau mixte à grasse',
     activeSlugs: ['acide-salicylique', 'niacinamide', 'ceramides', 'spf'],
@@ -26,7 +26,7 @@ export const ROUTINE_GUIDES = [
   {
     slug: 'taches-post-acne',
     title: 'Routine taches & marques post-acné',
-    subtitle: 'Un trio doux et cohérent (acide tranexamique, niacinamide, acide azélaïque) pour un teint plus uniforme.',
+    subtitle: 'Quatre essentiels doux (acide tranexamique, niacinamide, acide azélaïque et SPF) pour unifier le teint.',
     budget: '~44 €',
     skinType: 'Toutes carnations sujettes aux marques',
     activeSlugs: ['acide-tranexamique', 'niacinamide', 'acide-azelaique', 'spf'],
@@ -72,7 +72,7 @@ export const ROUTINE_GUIDES = [
   },
   {
     slug: 'peau-sensible-k-beauty',
-    title: 'Routine K-Beauty douce & cloudglow',
+    title: 'Routine K-Beauty douce & peau lumineuse',
     subtitle: 'Inspirée des tendances coréennes : PDRN, ferments, centella et solaire invisible.',
     budget: '~49 €',
     skinType: 'Peau sensible, terne ou déshydratée',

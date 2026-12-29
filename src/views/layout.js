@@ -89,8 +89,8 @@ export function renderLayout({
   <meta name="pinterest-rich-pin" content="true">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/styles.css?v=7">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css?v=8">
   ${jsonLdScript}
 </head>
 <body>
@@ -136,7 +136,7 @@ export function renderLayout({
     <div class="footer-inner">
       <div class="footer-brand">
         <p class="footer-title">Formule Claire</p>
-        <p class="footer-note">Outil indépendant de compréhension cosmétique : compatibilité d’actifs, protection de la barrière cutanée et alternatives accessibles.</p>
+        <p class="footer-note">Vérificateur gratuit de compatibilité d’actifs, score barrière cutanée et comparateur de dupes au 10 ml.</p>
       </div>
       <div class="footer-links">
         <a href="/">Vérificateur</a>
@@ -150,7 +150,7 @@ export function renderLayout({
       <p class="footer-disclaimer">
         Information cosmétique générale, ne remplace pas un avis médical ou dermatologique. ${escapeHtml(fullDisclosure)}
       </p>
-      <p class="footer-copy">© 2026–2027 Formule Claire — Pensé pour mobile.</p>
+      <p class="footer-copy">© 2026 Formule Claire</p>
     </div>
   </footer>
 
@@ -172,7 +172,7 @@ export function renderLayout({
   <!-- Modal partagée : génération de fiche visuelle Pinterest / Story -->
   <dialog id="share-card-dialog" class="apothecary-dialog" closedby="any" aria-labelledby="share-dialog-title">
     <div class="dialog-header">
-      <h1 id="share-dialog-title">Créer ma fiche à partager</h1>
+      <h2 id="share-dialog-title">Créer ma fiche à partager</h2>
       <form method="dialog">
         <button type="submit" value="cancel" class="dialog-close" aria-label="Fermer la fenêtre">✕</button>
       </form>
@@ -198,7 +198,7 @@ export function renderLayout({
   <!-- Modal connexion & fallback iframe -->
   <dialog id="auth-dialog" class="apothecary-dialog apothecary-dialog-sm" closedby="any" aria-labelledby="auth-dialog-title">
     <div class="dialog-header">
-      <h1 id="auth-dialog-title">Ton espace Formule Claire</h1>
+      <h2 id="auth-dialog-title">Ton espace Formule Claire</h2>
       <form method="dialog">
         <button type="submit" value="cancel" class="dialog-close" aria-label="Fermer la fenêtre">✕</button>
       </form>
@@ -214,7 +214,7 @@ export function renderLayout({
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   ${pageDataScript}
-  <script type="module" src="/assets/app.bundle.js?v=10"></script>
+  <script type="module" src="/assets/app.bundle.js?v=11"></script>
 </body>
 </html>`;
 }

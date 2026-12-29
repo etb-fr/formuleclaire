@@ -3,21 +3,21 @@ export const SEO_GUIDES = [
     slug: 'dupes-rhode-skincare-france',
     kicker: 'Comparatif dupes · France',
     readTime: '3 min de lecture',
-    updatedLabel: 'Mis à jour décembre 2026',
+    updatedLabel: 'Mis à jour en décembre 2026',
     title: 'Meilleurs dupes Rhode Skincare en France : comparatif au 10 ml',
     metaTitle: 'Meilleurs dupes Rhode Skincare en France (prix au 10 ml)',
     description:
       'Quelles alternatives à Rhode Glazing Milk choisir en France ? Comparatif honnête des textures, des céramides et du vrai prix au 10 ml.',
     lead:
-      'L’effet « cloudglow » de Rhode est partout sur les réseaux. Même si la marque est désormais vendue en France chez Sephora, son flacon reste cher (environ 38 €) et souvent en rupture. Voici les meilleures alternatives aux céramides, comparées au prix exact pour 10 ml.',
+      'L’effet peau lumineuse et rebondie de Rhode est partout sur les réseaux. Même si la marque est désormais vendue en France chez Sephora, son flacon reste cher (environ 38 €) et souvent en rupture. Voici les meilleures alternatives aux céramides, comparées au prix exact pour 10 ml.',
     keyTakeaway:
       'Pour retrouver l’effet lait hydratant du Glazing Milk sans payer 38 €, Byoma Hydrating Milky Toner offre le meilleur rapport texture / céramides / prix au 10 ml (environ 1,06 €/10 ml contre 2,71 €/10 ml, soit -61 %).',
     sections: [
       {
         heading: '1. Pourquoi tout le monde cherche un dupe du Glazing Milk ?',
         paragraphs: [
-          'Le secret du Glazing Milk tient en trois choses : des céramides (les lipides naturels qui protègent la peau), des ingrédients qui retiennent l’eau (glycérine, acide hyaluronique) et une texture laiteuse qui donne tout de suite un fini rebondi sous le maquillage.',
-          'La bonne nouvelle : aucune de ces molécules n’est exclusive. On les retrouve dans des soins très accessibles en France, souvent deux à trois fois moins chers au 10 ml.',
+          'Pourquoi ce lait plaît autant ? Pour trois raisons simples : des céramides (les lipides naturels qui protègent la peau), des ingrédients qui retiennent l’eau (glycérine, acide hyaluronique) et une texture laiteuse qui donne tout de suite un fini rebondi sous le maquillage.',
+          'Aucun de ces ingrédients n’est réservé à Rhode. Tu les retrouves dans des soins bien moins chers en France, souvent deux à trois fois plus abordables au 10 ml.',
         ],
       },
       {
@@ -37,7 +37,7 @@ export const SEO_GUIDES = [
           'Voici le repère rapide pour ne pas acheter un flacon qui ne te convient pas :',
         ],
         bullets: [
-          'Peau normale à mixte : Byoma Hydrating Milky Toner (150 ml) — fluide, vite absorbé, fini satiné.',
+          'Peau normale à mixte : Byoma Hydrating Milky Toner (150 ml). Fluide, vite absorbé, fini satiné.',
           'Peau très sèche ou irritée par le rétinol : Byoma Barrier+ Repair Treatment le soir pour renforcer la peau.',
           'Tout petit budget / format visage & corps : CeraVe Lait Hydratant (236 ml) aux 3 céramides essentiels.',
           'Envie d’éclat sans parfum fort : Byoma Brightening Serum à la niacinamide.',
@@ -81,7 +81,7 @@ export const SEO_GUIDES = [
     slug: 'routine-k-beauty-petit-budget-amazon',
     kicker: 'Guide routine · K-Beauty',
     readTime: '3 min de lecture',
-    updatedLabel: 'Mis à jour décembre 2026',
+    updatedLabel: 'Mis à jour en décembre 2026',
     title: 'Routine K-Beauty petit budget en France : dès 34 € pour bien démarrer',
     metaTitle: 'Routine K-Beauty petit budget en France (dès 34 €)',
     description:
@@ -95,7 +95,7 @@ export const SEO_GUIDES = [
         heading: '1. Pourquoi la K-Beauty plaît autant aux peaux sensibles ?',
         paragraphs: [
           'Là où certaines routines misent sur des acides très forts, les marques coréennes protègent d’abord la barrière de la peau : apaiser les rougeurs, hydrater par couches fines et protéger des UV tous les jours.',
-          'Résultat : une peau plus calme et plus lumineuse, avec des formats généreux (100 ml à 280 ml sur les toners).',
+          'Ta peau reste plus calme et plus lumineuse, avec en bonus des formats généreux (100 ml à 280 ml sur les toners).',
         ],
       },
       {
@@ -157,13 +157,13 @@ export const SEO_GUIDES = [
     slug: 'skin-cycling-debutante-programme-4-soirs',
     kicker: 'Planning simple · 4 soirs',
     readTime: '4 min de lecture',
-    updatedLabel: 'Mis à jour décembre 2026',
+    updatedLabel: 'Mis à jour en décembre 2026',
     title: 'Skin cycling débutante : le planning 4 soirs facile à suivre',
     metaTitle: 'Skin cycling débutante : programme 4 soirs & soins compatibles',
     description:
       'Le calendrier simple sur 4 soirs pour utiliser un exfoliant AHA et du rétinol sans irriter ta peau, avec des alternatives accessibles en France.',
     lead:
-      'Le skin cycling, c’est simplement l’art d’alterner les actifs forts et les soirs de pause au lieu de tout empiler. Résultat : une peau plus lisse et moins de boutons, sans rougeurs ni peau qui pèle.',
+      'Le skin cycling, c’est simplement l’art d’alterner les actifs forts et les soirs de pause au lieu de tout empiler. Tu gagnes une peau plus lisse et moins de boutons, sans rougeurs ni peau qui pèle.',
     keyTakeaway:
       'Retiens le cycle sur 4 soirs : 1 soir exfoliant doux, 1 soir rétinol (ou rétinal), puis 2 soirs 100 % hydratation et repos. Et crème solaire SPF 50+ chaque matin.',
     sections: [
@@ -230,13 +230,13 @@ export const SEO_GUIDES = [
     slug: 'retinol-melanges-a-eviter-alternatives',
     kicker: 'Sécurité skincare · Rétinol',
     readTime: '3 min de lecture',
-    updatedLabel: 'Mis à jour décembre 2026',
+    updatedLabel: 'Mis à jour en décembre 2026',
     title: 'Rétinol : les 5 mélanges à éviter (et comment bien l’utiliser)',
     metaTitle: 'Rétinol : les 5 mélanges à éviter et alternatives sûres',
     description:
       'Vitamine C, acide glycolique, BHA, peroxyde de benzoyle… Voici quels soins ne jamais empiler avec le rétinol le même soir, et les bonnes combinaisons sans irritation.',
     lead:
-      'Le rétinol est super efficace contre les imperfections et le grain de peau irrégulier, mais il déteste les mauvais mélanges. Voici les 5 associations à éviter le même soir — sans avoir à jeter tes flacons.',
+      'Le rétinol est super efficace contre les imperfections et le grain de peau irrégulier, mais il déteste les mauvais mélanges. Voici les 5 associations à éviter le même soir, sans avoir à jeter tes flacons.',
     keyTakeaway:
       'En Europe, le rétinol visage est désormais limité à 0,3 % max en cosmétique. Pose-le toujours le soir avec des céramides ou de la niacinamide, jamais sur un exfoliant fort, et garde la vitamine C pour le matin sous SPF 50+.',
     sections: [
@@ -246,11 +246,11 @@ export const SEO_GUIDES = [
           'Tu peux garder tous ces produits dans ta salle de bain, il suffit de ne pas les poser l’un sur l’autre :',
         ],
         bullets: [
-          'Rétinol + Acide glycolique (AHA) : double effet décapant — utilise-les un soir différent.',
-          'Rétinol + Acide salicylique (BHA) : risque de peau qui tiraille et pèle — alterne les soirs.',
-          'Rétinol + Peroxyde de benzoyle : ils s’oxydent et s’irritent l’un l’autre — jamais ensemble.',
+          'Rétinol + Acide glycolique (AHA) : double effet décapant. Utilise-les un soir différent.',
+          'Rétinol + Acide salicylique (BHA) : risque de peau qui tiraille et pèle. Alterne les soirs.',
+          'Rétinol + Peroxyde de benzoyle : ils s’oxydent et s’irritent l’un l’autre. Jamais ensemble.',
           'Rétinol + Vitamine C pure : vitamine C le matin (protège des UV et de la pollution), rétinol le soir (sensible à la lumière).',
-          'Rétinol + Rétinal : deux rétinoïdes ensemble ne servent à rien à part irriter — choisis-en un seul.',
+          'Rétinol + Rétinal : deux rétinoïdes ensemble ne servent à rien à part irriter. Choisis-en un seul.',
         ],
       },
       {

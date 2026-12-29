@@ -26,10 +26,50 @@ function computeDupeMetrics(dupe) {
   return { orig10, dupe10, savingsEur, savingsPct, totalVotes, agreePct };
 }
 
+const DUPE_GROUP_MAP = new Map([
+  ['Essence Lactée', 'Hydratation & Barrière'],
+  ['Lotion Barrière', 'Hydratation & Barrière'],
+  ['Crème Barrière', 'Hydratation & Barrière'],
+  ['Sérum Hydratant', 'Hydratation & Barrière'],
+  ['Hydratation Quotidienne', 'Hydratation & Barrière'],
+  ['Soin Apaisant', 'Hydratation & Barrière'],
+  ['Sérum Éclat', 'Éclat & Taches'],
+  ['Sérum Glow', 'Éclat & Taches'],
+  ['Sérum Anti-Taches', 'Éclat & Taches'],
+  ['Soin Rougeurs', 'Éclat & Taches'],
+  ['Sérum Ferments', 'Éclat & Taches'],
+  ['Exfoliant Pores', 'Pores & Acides'],
+  ['Sérum Pores & Sébum', 'Pores & Acides'],
+  ['Exfoliant Doux', 'Pores & Acides'],
+  ['Lotion Exfoliante', 'Pores & Acides'],
+  ['Sérum Rétinal', 'Rétinol & Rétinal'],
+  ['Sérum Rétinol', 'Rétinol & Rétinal'],
+  ['Soin Peptides', 'Peptides & PDRN'],
+  ['Soin PDRN', 'Peptides & PDRN'],
+  ['Soin PDRN 2027', 'Peptides & PDRN'],
+  ['Peptides de Cuivre', 'Peptides & PDRN'],
+  ['Solaire Invisible', 'Solaire SPF'],
+]);
+
+const DUPE_GROUP_ORDER = [
+  'Hydratation & Barrière',
+  'Éclat & Taches',
+  'Pores & Acides',
+  'Rétinol & Rétinal',
+  'Peptides & PDRN',
+  'Solaire SPF',
+  'Autres soins',
+];
+
+function getDupeFilterGroup(dupe) {
+  return DUPE_GROUP_MAP.get(dupe?.category) || 'Autres soins';
+}
+
 export function renderDupeCard(dupe, activeMap, { showDetailLink = true, hasAwin = false } = {}) {
   const m = computeDupeMetrics(dupe);
   const act = activeMap.get(dupe.activeSlug);
   const actName = act ? act.name : dupe.activeSlug;
+  const groupName = getDupeFilterGroup(dupe);
 
   const merchantLinks = [];
   if (dupe.amazonUrl) {
@@ -45,7 +85,7 @@ export function renderDupeCard(dupe, activeMap, { showDetailLink = true, hasAwin
   const primaryMerchant = merchantLinks[0] || null;
   const secondaryMerchants = merchantLinks.slice(1);
 
-  return `<article class="dupe-card" data-dupe-slug="${escapeHtml(dupe.slug)}" data-category="${escapeHtml(dupe.category)}" data-active="${escapeHtml(dupe.activeSlug)}">
+  return `<article class="dupe-card" data-dupe-slug="${escapeHtml(dupe.slug)}" data-category="${escapeHtml(dupe.category)}" data-group="${escapeHtml(groupName)}" data-active="${escapeHtml(dupe.activeSlug)}">
     <div class="dupe-top">
       <span class="card-kicker">${escapeHtml(dupe.category)} · ${escapeHtml(actName)}</span>
       <span class="saving-badge">-${m.savingsPct}% au 10 ml</span>
@@ -156,7 +196,7 @@ function renderVerdictDupeItem({ dupe, metrics }) {
 
 export function renderHomePage({ actives, dupes, routines, guides = [], preselected = [], hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
-  const families = ['Tous', 'Tendances 2027', ...new Set(actives.map((a) => a.family))];
+  const families = ['Tous', 'Nouveautés', ...new Set(actives.map((a) => a.family))];
   const initialSlugs = preselected.length ? preselected : ['niacinamide', 'retinol', 'ceramides'];
   const initialEval = evaluateRoutine(initialSlugs, activeMap);
   const recommendedDupes = pickRecommendedDupes(initialSlugs, dupes, 2);
@@ -178,7 +218,7 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
   <section class="hero-apothecary">
     <p class="eyebrow">Vérificateur skincare indépendant</p>
     <h1>Mélange tes actifs sans fragiliser ta peau.</h1>
-    <p class="lead">Vérifie en un geste si tes sérums sont compatibles, mesure l’équilibre de ta barrière cutanée, organise ta routine matin &amp; soir et compare les meilleurs dupes d’actifs.</p>
+    <p class="lead">Vérifie en 2 secondes si tes sérums vont bien ensemble, protège ta barrière cutanée et trouve des dupes moins chers au 10 ml.</p>
     <div class="hero-meta-row" role="region" aria-label="Repères du catalogue" tabindex="0">
       <span class="meta-tag">${actives.length} actifs</span>
       <span class="meta-tag">${VIRAL_PRODUCTS.length} produits viraux</span>
@@ -195,7 +235,7 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
         <div class="search-box">
           <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
           <label for="checker-search-input" class="visually-hidden">Rechercher un actif ou un produit skincare</label>
-          <input type="search" id="checker-search-input" class="search-input" placeholder="Ex : Anua, Aroma-Zone, rétinol, PDRN…" autocomplete="off">
+          <input type="search" id="checker-search-input" class="search-input" placeholder="Ex : Anua, rétinol, PDRN…" autocomplete="off">
         </div>
       </search>
       <ul id="product-suggestions" class="product-suggestions" hidden aria-label="Suggestions de produits et d’actifs"></ul>
@@ -229,7 +269,7 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
             const selected = initialSlugs.includes(a.slug);
             return `<button type="button" class="active-chip" data-toggle-active="${escapeHtml(a.slug)}" data-family="${escapeHtml(a.family)}" data-trend="${a.isTrend2027 ? '1' : '0'}" aria-pressed="${selected ? 'true' : 'false'}">
               <span>${escapeHtml(a.name)}</span>
-              ${a.isTrend2027 ? '<span class="trend-dot">2027</span>' : ''}
+              ${a.family === 'Nouveaux actifs' ? '<span class="trend-dot">Nouveau</span>' : ''}
             </button>`;
           })
           .join('')}
@@ -243,7 +283,7 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
         <span class="quick-label">Tests rapides :</span>
         <button type="button" class="chip" data-preset="retinol,acide-glycolique,ceramides">Rétinol + Glycolique</button>
         <button type="button" class="chip" data-preset="vitamine-c,niacinamide,spf">Duo éclat matin</button>
-        <button type="button" class="chip" data-preset="pdrn,peptides,ectoine,ceramides">K-Beauty 2027</button>
+        <button type="button" class="chip" data-preset="pdrn,peptides,ectoine,ceramides">Glow K-Beauty</button>
         <button type="button" class="chip" data-preset="clear">Tout effacer</button>
       </div>
     </div>
@@ -284,20 +324,14 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
           </div>
         </div>
 
+        <p id="evening-alt-note" class="evening-alt-note"${initialEval.eveningAlt.length ? '' : ' hidden'}>
+          ${initialEval.eveningAlt.length ? `<strong>Un autre soir (en alternance) :</strong> ${initialEval.eveningAlt.map((a) => escapeHtml(a.name)).join(', ')}.` : ''}
+        </p>
+
         <div class="btn-row">
           <button type="button" id="save-routine-btn" class="btn-primary">Sauvegarder dans Ma Trousse</button>
           <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
         </div>
-
-        <section id="verdict-dupes-box" class="verdict-dupes-box"${recommendedDupes.length ? '' : ' hidden'} aria-label="Alternatives recommandées pour ta routine">
-          <div class="verdict-dupes-head">
-            <h3>Alternatives futées pour cette routine</h3>
-            <span class="card-kicker">Liens partenaires</span>
-          </div>
-          <div id="verdict-dupes-list" class="verdict-dupes-list">
-            ${recommendedDupes.map((item) => renderVerdictDupeItem(item)).join('')}
-          </div>
-        </section>
 
         <ul id="pair-results" class="pair-result-list">
           ${initialEval.pairs
@@ -312,6 +346,16 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
             )
             .join('')}
         </ul>
+
+        <section id="verdict-dupes-box" class="verdict-dupes-box"${recommendedDupes.length ? '' : ' hidden'} aria-label="Alternatives recommandées pour ta routine">
+          <div class="verdict-dupes-head">
+            <h3>Dupes compatibles moins chers</h3>
+            <span class="card-kicker">Liens partenaires</span>
+          </div>
+          <div id="verdict-dupes-list" class="verdict-dupes-list">
+            ${recommendedDupes.map((item) => renderVerdictDupeItem(item)).join('')}
+          </div>
+        </section>
       </div>
     </div>
   </section>
@@ -368,7 +412,7 @@ export function renderHomePage({ actives, dupes, routines, guides = [], preselec
         <p class="eyebrow">Routines prêtes à l’emploi</p>
         <h2>Commencer simple &amp; petit budget</h2>
       </div>
-      <a href="/routines" class="section-link">Tous les guides →</a>
+      <a href="/routines" class="section-link">Toutes les routines →</a>
     </div>
     <div class="cards-grid">
       ${routines
@@ -537,12 +581,10 @@ export function renderPairPage({ activeA, activeB, compatibility, relatedDupes, 
 export function renderActifsIndexPage({ actives }) {
   const trends = actives.filter((a) => a.isTrend2027);
   const classics = actives.filter((a) => !a.isTrend2027);
-  const families = ['Tous', 'Tendances 2027', ...new Set(actives.map((a) => a.family))];
+  const families = ['Tous', 'Nouveautés', ...new Set(actives.map((a) => a.family))];
 
   const renderCard = (a) => {
-    const kicker = a.isTrend2027
-      ? (a.family.includes('2027') ? escapeHtml(a.family) : `${escapeHtml(a.family)} · 2027`)
-      : escapeHtml(a.family);
+    const kicker = escapeHtml(a.family);
     return `<a href="/actifs/${escapeHtml(a.slug)}" class="card-link" data-active-card data-name="${escapeHtml(a.name.toLowerCase())}" data-inci="${escapeHtml(a.inci.toLowerCase())}" data-family="${escapeHtml(a.family)}" data-trend="${a.isTrend2027 ? '1' : '0'}">
       <span class="card-kicker">${kicker}</span>
       <h3>${escapeHtml(a.name)}</h3>
@@ -552,7 +594,7 @@ export function renderActifsIndexPage({ actives }) {
 
   return `
   <section class="hero-apothecary">
-    <p class="eyebrow">Encyclopédie formulatoire</p>
+    <p class="eyebrow">Guide des actifs</p>
     <h1>Les ${actives.length} actifs skincare essentiels</h1>
     <p class="lead">Concentrations usuelles, moment d’application, tolérance et compatibilité détaillée avec chacun des autres actifs.</p>
   </section>
@@ -561,7 +603,7 @@ export function renderActifsIndexPage({ actives }) {
     <div class="search-box">
       <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       <label for="actifs-search-input" class="visually-hidden">Rechercher un actif ou ingrédient INCI</label>
-      <input type="search" id="actifs-search-input" class="search-input" placeholder="Rechercher un actif ou INCI (PDRN, rétinol, niacinamide…)" autocomplete="off">
+      <input type="search" id="actifs-search-input" class="search-input" placeholder="Chercher un actif ou INCI…" autocomplete="off">
     </div>
   </search>
 
@@ -577,7 +619,7 @@ export function renderActifsIndexPage({ actives }) {
   <p id="actifs-empty" class="surface-tinted" hidden>Aucun actif ne correspond à cette recherche.</p>
 
   <section class="section-block" id="actifs-section-trends" style="margin-top:16px">
-    <h2>Actifs tendances 2026–2027 (Biotech &amp; Longévité)</h2>
+    <h2>Nouveaux actifs en vogue</h2>
     <div class="cards-grid cards-grid-3">
       ${trends.map(renderCard).join('')}
     </div>
@@ -608,7 +650,7 @@ export function renderActifDetailPage({ active, actives, relatedDupes, hasAwin =
 
   <article>
     <section class="surface">
-      <p class="eyebrow">${escapeHtml(active.family)}${active.isTrend2027 ? ' · Tendance 2027' : ''}</p>
+      <p class="eyebrow">${escapeHtml(active.family)}</p>
       <h1>${escapeHtml(active.name)}</h1>
       <p class="lead">${escapeHtml(active.shortBenefit)}</p>
       <p>${escapeHtml(active.description)}</p>
@@ -659,7 +701,8 @@ export function renderActifDetailPage({ active, actives, relatedDupes, hasAwin =
 
 export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
-  const categories = ['Toutes', ...new Set(dupes.map((d) => d.category))];
+  const presentGroups = new Set(dupes.map((d) => getDupeFilterGroup(d)));
+  const categories = ['Toutes', ...DUPE_GROUP_ORDER.filter((g) => presentGroups.has(g))];
 
   return `
   <section class="hero-apothecary">
@@ -672,7 +715,7 @@ export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
     <div class="search-box">
       <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       <label for="dupes-search-input" class="visually-hidden">Filtrer les dupes par marque, soin ou actif</label>
-      <input type="search" id="dupes-search-input" class="search-input" placeholder="Filtrer par marque, soin ou actif (Rhode, Byoma, SPF…)" autocomplete="off">
+      <input type="search" id="dupes-search-input" class="search-input" placeholder="Marque, soin ou actif (Rhode, SPF…)" autocomplete="off">
     </div>
   </search>
 
@@ -711,7 +754,7 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
   <article>
     <p class="eyebrow">${escapeHtml(dupe.category)} · Économie estimée ${formatEur(m.savingsEur)}</p>
     <h1>Dupe ${escapeHtml(dupe.originalBrand)} ${escapeHtml(dupe.originalName)}</h1>
-    <p class="lead">Notre analyse comparative face à ${escapeHtml(dupe.dupeBrand)} ${escapeHtml(dupe.dupeName)} (similitude formulatoire ${dupe.similarityScore}%).</p>
+    <p class="lead">Comparatif complet entre ${escapeHtml(dupe.originalBrand)} ${escapeHtml(dupe.originalName)} et ${escapeHtml(dupe.dupeBrand)} ${escapeHtml(dupe.dupeName)} (actifs proches à ${dupe.similarityScore} %).</p>
 
     ${renderDupeCard(dupe, activeMap, { showDetailLink: false, hasAwin })}
 
@@ -750,7 +793,7 @@ export function renderRoutinesIndexPage({ routines, actives }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   return `
   <section class="hero-apothecary">
-    <p class="eyebrow">Guides pratiques</p>
+    <p class="eyebrow">Routines prêtes à l’emploi</p>
     <h1>Routines complètes petit budget</h1>
     <p class="lead">Des combinaisons cohérentes d’actifs compatibles pour cibler un besoin précis sans multiplier les flacons.</p>
   </section>
@@ -1142,7 +1185,7 @@ export function renderGuideDetailPage({ guide, featuredDupes = [], otherGuides =
       <h1>${escapeHtml(guide.title)}</h1>
       <p class="lead">${escapeHtml(guide.lead)}</p>
       <div class="guide-takeaway">
-        <strong>L’essentiel à retenir</strong>
+        <strong>En bref</strong>
         ${escapeHtml(guide.keyTakeaway)}
       </div>
       <div class="btn-row">

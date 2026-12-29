@@ -556,7 +556,7 @@ const EXPLICIT_RULES = new Map([
       status: 'synergie',
       headline: 'Le duo star de la K-Beauty 2027',
       reason:
-        'Présent dans plein de sérums coréens viraux, ce duo mise sur le rebond et l’éclat (effet cloudglow) sans aucune irritation.',
+        'Présent dans plein de sérums coréens viraux, ce duo mise sur le rebond et l’éclat (effet peau lumineuse) sans aucune irritation.',
       routineAdvice: 'Idéal matin et soir sur peau propre et un peu humide, suivi d’une crème légère.',
       phNote: 'Doux, neutres et zéro friction.',
     },

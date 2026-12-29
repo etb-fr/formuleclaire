@@ -1,0 +1,48 @@
+name: Build client bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/client/**'
+      - 'src/data/compatibilityEngine.js'
+      - 'scripts/build-client.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/build-client.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install & build client bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Commit updated bundle if changed
+        run: |
+          if ! git diff --quiet public/assets/app.bundle.js; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/assets/app.bundle.js
+            git commit -m "chore: rebuild public/assets/app.bundle.js [skip ci]"
+            git push
+          else
+            echo "Bundle already up to date."
+          fi
