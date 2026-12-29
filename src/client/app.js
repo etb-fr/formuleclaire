@@ -536,7 +536,7 @@ function initChecker() {
     });
   });
 
-  // Search (actives + viral products)
+  // Search (actives + viral products + dupes)
   searchInput?.addEventListener('input', () => {
     const q = searchInput.value.trim().toLowerCase();
     if (!suggestionsEl) return;
@@ -552,8 +552,25 @@ function initChecker() {
     const matchedProducts = products.filter(
       (p) => `${p.brand} ${p.name}`.toLowerCase().includes(q)
     );
+    const allDupes = Array.isArray(pageData.dupes) ? pageData.dupes : [];
+    const matchedDupes = allDupes.filter((d) =>
+      `${d.originalBrand} ${d.originalName} ${d.dupeBrand} ${d.dupeName} ${d.category} ${d.activeSlug}`
+        .toLowerCase()
+        .includes(q)
+    );
 
     const items = [];
+    for (const d of matchedDupes.slice(0, 3)) {
+      const orig10 = dupePricePer10ml(d.originalPrice, d.originalVolumeMl);
+      const dupe10 = dupePricePer10ml(d.dupePrice, d.dupeVolumeMl);
+      const savingsPct = orig10 > 0 ? Math.max(0, Math.round(((orig10 - dupe10) / orig10) * 100)) : 0;
+      items.push(
+        `<li><a href="/dupes/${escapeText(d.slug)}" class="sugg-dupe-link">
+          <strong>Dupe ${escapeText(d.originalBrand)} ${escapeText(d.originalName)}</strong>
+          <span class="sugg-sub">${escapeText(d.dupeBrand)} ${escapeText(d.dupeName)} (-${savingsPct} % au 10 ml) →</span>
+        </a></li>`
+      );
+    }
     for (const p of matchedProducts.slice(0, 6)) {
       items.push(
         `<li><button type="button" data-pick-product="${escapeText(p.id)}">
@@ -574,11 +591,19 @@ function initChecker() {
     scheduleSearchTelemetry(q, 'checker', items.length > 0);
 
     if (!items.length) {
-      suggestionsEl.innerHTML = '<li style="padding:10px 12px;color:#5b635e;font-size:0.86rem">Aucun résultat trouvé.</li>';
+      suggestionsEl.innerHTML = `<li class="sugg-empty-row"><span>Aucun résultat pour « ${escapeText(searchInput.value.trim())} ».</span><button type="button" class="btn-secondary btn-compact" data-request-term="${escapeText(searchInput.value.trim().slice(0, 48))}">Demander ce produit</button></li>`;
     } else {
       suggestionsEl.innerHTML = items.join('');
     }
     suggestionsEl.hidden = false;
+
+    suggestionsEl.querySelectorAll('[data-request-term]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const term = String(b.getAttribute('data-request-term') || '').trim();
+        if (!term) return;
+        sendDupeRequest(term, b);
+      });
+    });
 
     suggestionsEl.querySelectorAll('[data-pick-active]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -2059,12 +2084,64 @@ document.getElementById('admin-dupe-form')?.addEventListener('submit', async (e)
   }
 });
 
+function sendDupeRequest(rawTerm, triggerEl) {
+  const term = String(rawTerm || '').trim().slice(0, 48);
+  if (term.length < 2) {
+    showToast('Indique au moins 2 caractères.');
+    return;
+  }
+  if (triggerEl) triggerEl.disabled = true;
+  fetch('/api/telemetry/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ term, source: 'request', matched: false }),
+    keepalive: true,
+  })
+    .then(() => {
+      showToast(`Merci ! On a bien noté « ${term} ».`);
+    })
+    .catch(() => {
+      showToast('Impossible d’envoyer la demande pour le moment.');
+    })
+    .finally(() => {
+      if (triggerEl) triggerEl.disabled = false;
+    });
+}
+
+function initRequestDupeHandlers() {
+  document.querySelectorAll('[data-request-missing-term]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.getAttribute('data-request-missing-term');
+      const inputId = kind === 'actifs' ? 'actifs-search-input' : 'dupes-search-input';
+      const input = document.getElementById(inputId);
+      const term = input?.value?.trim() || '';
+      sendDupeRequest(term, btn);
+    });
+  });
+
+  document.querySelectorAll('[data-request-dupe-form]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = form.querySelector('input[name="term"]');
+      const btn = form.querySelector('button[type="submit"]');
+      const term = input?.value?.trim() || '';
+      if (term.length < 2) {
+        showToast('Indique au moins 2 caractères.');
+        return;
+      }
+      sendDupeRequest(term, btn);
+      if (input) input.value = '';
+    });
+  });
+}
+
 // --- BOOTSTRAP ---
 
 initChecker();
 initShareCardDialog();
 initDupesInteractions();
 initActifsInteractions();
+initRequestDupeHandlers();
 
 onAuthStateChanged(auth, (user) => {
   if (authHeaderBtn) {

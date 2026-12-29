@@ -36,12 +36,20 @@ import { ROUTINE_GUIDES } from './src/data/routinesGuides.js';
 import { SEO_GUIDES } from './src/data/seoGuides.js';
 import { renderLayout } from './src/views/layout.js';
 import {
+  makeBrandSlug,
+  buildBrandDirectory,
+  buildDupeFaq,
+  buildActiveFaq,
+  buildRoutineFaq,
   renderHomePage,
   renderPairPage,
   renderActifsIndexPage,
   renderActifDetailPage,
   renderDupesIndexPage,
   renderDupeDetailPage,
+  renderTopDupesPage,
+  renderBrandsIndexPage,
+  renderBrandDetailPage,
   renderRoutinesIndexPage,
   renderRoutineDetailPage,
   renderGuidesIndexPage,
@@ -288,7 +296,7 @@ app.get('/actifs', async (req, res) => {
   if (isHumanRequest(req)) recordPageView('/actifs');
   const html = renderLayout({
     title: 'Les 24 actifs skincare expliqués (dont PDRN, Ectoïne, Rétinal)',
-    description: 'Guide apothicaire des 24 actifs skincare essentiels et tendances 2026–2027 : dosages, moment d’application et compatibilités.',
+    description: 'Guide apothicaire des 24 actifs skincare essentiels et nouveaux actifs en vogue : dosages, moment d’application et compatibilités.',
     canonicalPath: '/actifs',
     baseUrl: getBaseUrl(req),
     activeNav: 'actifs',
@@ -321,12 +329,35 @@ app.get('/actifs/:slug', async (req, res) => {
   const canonicalPath = `/actifs/${active.slug}`;
   if (isHumanRequest(req)) recordPageView(canonicalPath);
   const relatedDupes = dupes.filter((d) => d.activeSlug === active.slug);
+  const baseUrl = getBaseUrl(req);
+  const activeFaq = buildActiveFaq(active);
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Actifs', item: `${baseUrl}/actifs` },
+        { '@type': 'ListItem', position: 3, name: active.name, item: `${baseUrl}${canonicalPath}` },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: activeFaq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    },
+  ];
   const html = renderLayout({
     title: `${active.name} : bienfaits, dosage et compatibilités`,
     description: `${active.shortBenefit} Découvre avec quels actifs mélanger ${active.name} et lesquels éviter.`,
     canonicalPath,
-    baseUrl: getBaseUrl(req),
+    baseUrl,
     activeNav: 'actifs',
+    jsonLd,
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
     pinterestDomainVerify: seo.pinterestDomainVerify,
@@ -375,12 +406,35 @@ app.get('/dupes/:slug', async (req, res) => {
   if (isHumanRequest(req)) recordPageView(canonicalPath);
   const active = actives.find((a) => a.slug === dupe.activeSlug);
   const otherDupes = dupes.filter((d) => d.slug !== dupe.slug);
+  const baseUrl = getBaseUrl(req);
+  const dupeFaq = buildDupeFaq(dupe, active);
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Dupes', item: `${baseUrl}/dupes` },
+        { '@type': 'ListItem', position: 3, name: `${dupe.dupeBrand} vs ${dupe.originalBrand}`, item: `${baseUrl}${canonicalPath}` },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: dupeFaq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    },
+  ];
   const html = renderLayout({
     title: `Dupe ${dupe.originalBrand} ${dupe.originalName} : ${dupe.dupeBrand} ${dupe.dupeName}`,
     description: dupe.summary,
     canonicalPath,
-    baseUrl: getBaseUrl(req),
+    baseUrl,
     activeNav: 'dupes',
+    jsonLd,
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
     pinterestDomainVerify: seo.pinterestDomainVerify,
@@ -409,12 +463,142 @@ app.get('/dupes/:slug', async (req, res) => {
   return res.status(200).send(html);
 });
 
+app.get('/top-dupes', async (req, res) => {
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
+  if (isHumanRequest(req)) recordPageView('/top-dupes');
+  const baseUrl = getBaseUrl(req);
+  const ranked = [...dupes].sort((a, b) => {
+    const aOrig10 = (Number(a.originalPrice) / (Number(a.originalVolumeMl) || 30)) * 10;
+    const aDupe10 = (Number(a.dupePrice) / (Number(a.dupeVolumeMl) || 30)) * 10;
+    const aPct = aOrig10 > 0 ? ((aOrig10 - aDupe10) / aOrig10) * 100 : 0;
+    const bOrig10 = (Number(b.originalPrice) / (Number(b.originalVolumeMl) || 30)) * 10;
+    const bDupe10 = (Number(b.dupePrice) / (Number(b.dupeVolumeMl) || 30)) * 10;
+    const bPct = bOrig10 > 0 ? ((bOrig10 - bDupe10) / bOrig10) * 100 : 0;
+    return bPct - aPct || (b.similarityScore || 0) - (a.similarityScore || 0);
+  });
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Dupes', item: `${baseUrl}/dupes` },
+        { '@type': 'ListItem', position: 3, name: 'Top dupes', item: `${baseUrl}/top-dupes` },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Top dupes skincare par économie au 10 ml',
+      itemListElement: ranked.slice(0, 25).map((d, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: `${d.dupeBrand} ${d.dupeName} (dupe ${d.originalBrand} ${d.originalName})`,
+        url: `${baseUrl}/dupes/${d.slug}`,
+      })),
+    },
+  ];
+  const html = renderLayout({
+    title: 'Top dupes skincare : classement des plus grosses économies au 10 ml',
+    description: 'Classement complet des dupes skincare disponibles en France, triés par réduction réelle au 10 ml.',
+    canonicalPath: '/top-dupes',
+    baseUrl,
+    activeNav: 'dupes',
+    jsonLd,
+    disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
+    body: renderTopDupesPage({ dupes, actives, hasAwin: Boolean(aff.awinPublisherId) }),
+  });
+  res.status(200).send(html);
+});
+
+app.get('/marques', async (req, res) => {
+  const [dupes, aff, seo] = await Promise.all([getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
+  if (isHumanRequest(req)) recordPageView('/marques');
+  const brands = buildBrandDirectory(dupes);
+  const baseUrl = getBaseUrl(req);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Dupes', item: `${baseUrl}/dupes` },
+      { '@type': 'ListItem', position: 3, name: 'Marques', item: `${baseUrl}/marques` },
+    ],
+  };
+  const html = renderLayout({
+    title: 'Dupes skincare par marque : index complet',
+    description: 'Parcours toutes les marques cultes et alternatives accessibles (Rhode, COSRX, Byoma, The Ordinary, La Roche-Posay…) comparées au 10 ml.',
+    canonicalPath: '/marques',
+    baseUrl,
+    activeNav: 'dupes',
+    jsonLd,
+    disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
+    body: renderBrandsIndexPage({ brands }),
+  });
+  res.status(200).send(html);
+});
+
+app.get('/marques/:slug', async (req, res) => {
+  const [actives, dupes, aff, seo] = await Promise.all([getActives(), getDupes(), getAffiliateConfig(), getSiteSeoConfig()]);
+  const brands = buildBrandDirectory(dupes);
+  const requestedSlug = makeBrandSlug(req.params.slug);
+  const brand = brands.find((b) => b.slug === requestedSlug);
+  const baseUrl = getBaseUrl(req);
+  if (!brand) {
+    return res.status(404).send(
+      renderLayout({
+        title: 'Marque introuvable',
+        description: 'Cette marque n’est pas encore dans notre comparateur.',
+        canonicalPath: req.path,
+        baseUrl,
+        activeNav: 'dupes',
+        disclosureNote: aff.disclosureNote,
+        googleSiteVerification: seo.googleSiteVerification,
+        pinterestDomainVerify: seo.pinterestDomainVerify,
+        body: '<section class="surface"><h1>Marque introuvable</h1><a href="/marques" class="btn-primary">Voir toutes les marques</a></section>',
+      })
+    );
+  }
+  const canonicalPath = `/marques/${brand.slug}`;
+  if (req.params.slug !== brand.slug) {
+    return res.redirect(301, canonicalPath);
+  }
+  if (isHumanRequest(req)) recordPageView(canonicalPath);
+  const otherBrands = brands.filter((b) => b.slug !== brand.slug);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Marques', item: `${baseUrl}/marques` },
+      { '@type': 'ListItem', position: 3, name: brand.name, item: `${baseUrl}${canonicalPath}` },
+    ],
+  };
+  const html = renderLayout({
+    title: `Dupes ${brand.name} : comparatifs et prix au 10 ml`,
+    description: `Tous les dupes skincare et comparatifs autour de ${brand.name} en France : actifs proches, prix au 10 ml et votes communauté.`,
+    canonicalPath,
+    baseUrl,
+    activeNav: 'dupes',
+    jsonLd,
+    disclosureNote: aff.disclosureNote,
+    googleSiteVerification: seo.googleSiteVerification,
+    pinterestDomainVerify: seo.pinterestDomainVerify,
+    body: renderBrandDetailPage({ brand, actives, otherBrands, hasAwin: Boolean(aff.awinPublisherId) }),
+  });
+  return res.status(200).send(html);
+});
+
 app.get('/routines', async (req, res) => {
   const [actives, aff, seo] = await Promise.all([getActives(), getAffiliateConfig(), getSiteSeoConfig()]);
   if (isHumanRequest(req)) recordPageView('/routines');
   const html = renderLayout({
     title: 'Routines skincare petit budget',
-    description: 'Quatre routines prêtes à l’emploi (imperfections, taches, barrière cutanée, K-Beauty 2027) avec des actifs compatibles.',
+    description: 'Quatre routines prêtes à l’emploi (imperfections, taches, barrière cutanée, K-Beauty petit budget) avec des actifs compatibles.',
     canonicalPath: '/routines',
     baseUrl: getBaseUrl(req),
     activeNav: 'routines',
@@ -447,12 +631,35 @@ app.get('/routines/:slug', async (req, res) => {
   const canonicalPath = `/routines/${routine.slug}`;
   if (isHumanRequest(req)) recordPageView(canonicalPath);
   const relatedDupes = dupes.filter((d) => routine.activeSlugs.includes(d.activeSlug)).slice(0, 4);
+  const baseUrl = getBaseUrl(req);
+  const routineFaq = buildRoutineFaq(routine);
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Routines', item: `${baseUrl}/routines` },
+        { '@type': 'ListItem', position: 3, name: routine.title, item: `${baseUrl}${canonicalPath}` },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: routineFaq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    },
+  ];
   const html = renderLayout({
     title: `${routine.title} (${routine.budget})`,
     description: routine.subtitle,
     canonicalPath,
-    baseUrl: getBaseUrl(req),
+    baseUrl,
     activeNav: 'routines',
+    jsonLd,
     disclosureNote: aff.disclosureNote,
     googleSiteVerification: seo.googleSiteVerification,
     pinterestDomainVerify: seo.pinterestDomainVerify,
@@ -698,7 +905,7 @@ const INDEXNOW_KEY = String(process.env.INDEXNOW_KEY || 'fc2026indexnow8a4e91c2b
 const CANONICAL_HOST = 'formuleclaire.cloud.run';
 
 function buildSitemapPaths(actives, dupes) {
-  const urls = ['/', '/actifs', '/dupes', '/routines', '/guides', '/mentions-legales'];
+  const urls = ['/', '/actifs', '/dupes', '/top-dupes', '/marques', '/routines', '/guides', '/mentions-legales'];
   for (const a of actives) {
     urls.push(`/actifs/${a.slug}`);
   }
@@ -709,6 +916,9 @@ function buildSitemapPaths(actives, dupes) {
   }
   for (const d of dupes) {
     urls.push(`/dupes/${d.slug}`);
+  }
+  for (const b of buildBrandDirectory(dupes)) {
+    urls.push(`/marques/${b.slug}`);
   }
   for (const r of ROUTINE_GUIDES) {
     urls.push(`/routines/${r.slug}`);
@@ -758,7 +968,7 @@ function sleep(ms) {
 async function runInitialIndexNowSync() {
   try {
     const state = await getIndexNowState();
-    if ((state?.version || 0) >= 1) {
+    if ((state?.version || 0) >= 2) {
       return;
     }
     await sleep(10_000);
@@ -786,7 +996,7 @@ async function runInitialIndexNowSync() {
     const paths = buildSitemapPaths(actives, dupes);
     const result = await submitUrlsToIndexNow(paths);
     if (result.ok) {
-      await markIndexNowSubmitted({ version: 1, status: result.status, urlCount: result.count });
+      await markIndexNowSubmitted({ version: 2, status: result.status, urlCount: result.count });
       console.log(`IndexNow initial sync succeeded: HTTP ${result.status} (${result.count} URLs).`);
     } else {
       console.warn(`IndexNow initial sync failed: HTTP ${result.status} ${result.body}`);
@@ -848,7 +1058,7 @@ app.post('/api/admin/indexnow', requireAdmin, async (req, res) => {
     }
     const result = await submitUrlsToIndexNow(paths);
     if (result.ok && !requested.length) {
-      await markIndexNowSubmitted({ version: 1, status: result.status, urlCount: result.count }).catch(() => {});
+      await markIndexNowSubmitted({ version: 2, status: result.status, urlCount: result.count }).catch(() => {});
     }
     return res.status(result.ok ? 200 : 502).json(result);
   } catch (err) {

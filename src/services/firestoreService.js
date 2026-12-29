@@ -6,6 +6,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { SEED_ACTIVES } from '../data/seedActives.js';
 import { SEED_DUPES } from '../data/seedDupes.js';
 
+const SEED_DUPES_BY_SLUG = new Map(SEED_DUPES.map((d) => [d.slug, d]));
+
 export const ADMIN_EMAIL = 'etienne.biville@gmail.com';
 
 const configPath = path.resolve('firebase-applet-config.json');
@@ -182,9 +184,26 @@ function normalizeActiveDoc(id, data) {
 }
 
 function normalizeDupeDoc(id, data) {
+  const slug = String(data.slug || id);
+  const seed = SEED_DUPES_BY_SLUG.get(slug);
+  const rawShared = Array.isArray(data.sharedActives) && data.sharedActives.length
+    ? data.sharedActives
+    : (seed?.sharedActives || []);
+  const sharedActives = rawShared
+    .filter((item) => item && typeof item === 'object' && item.name)
+    .map((item) => ({
+      name: String(item.name || '').trim(),
+      role: String(item.role || '').trim(),
+    }))
+    .slice(0, 6);
+  const rawDiff = Array.isArray(data.diffPoints) && data.diffPoints.length
+    ? data.diffPoints
+    : (seed?.diffPoints || []);
+  const diffPoints = rawDiff.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 6);
+
   return {
     id,
-    slug: String(data.slug || id),
+    slug,
     activeSlug: String(data.activeSlug || ''),
     category: String(data.category || 'Soin'),
     originalBrand: String(data.originalBrand || ''),
@@ -198,6 +217,8 @@ function normalizeDupeDoc(id, data) {
     similarityScore: Math.min(100, Math.max(0, Number(data.similarityScore) || 80)),
     summary: String(data.summary || ''),
     keyDifferences: String(data.keyDifferences || ''),
+    sharedActives,
+    diffPoints,
     amazonUrl: normalizeAmazonUrl(data.amazonUrl),
     sephoraUrl: sanitizeUrl(data.sephoraUrl),
     nocibeUrl: sanitizeUrl(data.nocibeUrl),
@@ -215,7 +236,7 @@ export async function ensureSeeded() {
 
       const contentMetaRef = db.collection('siteMeta').doc('contentVersion');
       const contentMetaSnap = await contentMetaRef.get();
-      const TARGET_CONTENT_VERSION = 3;
+      const TARGET_CONTENT_VERSION = 4;
       const currentContentVersion = contentMetaSnap.exists ? Number(contentMetaSnap.data()?.version || 0) : 0;
       const needsContentSync = currentContentVersion < TARGET_CONTENT_VERSION;
 
@@ -309,6 +330,8 @@ export async function ensureSeeded() {
             patch.similarityScore = item.similarityScore;
             patch.summary = item.summary;
             patch.keyDifferences = item.keyDifferences;
+            patch.sharedActives = item.sharedActives || [];
+            patch.diffPoints = item.diffPoints || [];
           }
 
           if (Object.keys(patch).length) {
@@ -777,7 +800,7 @@ export async function recordSearchQuery({ term, source, matched }) {
   if (cleanTerm.length < 2) return;
   const docId = toTelemetryDocId(cleanTerm);
   if (!docId) return;
-  const safeSource = ['checker', 'dupes', 'actifs'].includes(source) ? source : 'checker';
+  const safeSource = ['checker', 'dupes', 'actifs', 'request'].includes(source) ? source : 'checker';
   try {
     const db = getAdminDb();
     await db.collection('searchTelemetry').doc(docId).set(

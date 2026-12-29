@@ -16,14 +16,120 @@ function pricePer10ml(price, vol) {
   return (Number(price) / v) * 10;
 }
 
-function computeDupeMetrics(dupe) {
+export function makeBrandSlug(name) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function buildBrandDirectory(dupes = []) {
+  const map = new Map();
+  const ensure = (brandName) => {
+    const clean = String(brandName || '').trim();
+    const slug = makeBrandSlug(clean);
+    if (!slug) return null;
+    if (!map.has(slug)) {
+      map.set(slug, { slug, name: clean, asOriginal: [], asDupe: [], allDupes: [] });
+    }
+    return map.get(slug);
+  };
+  for (const d of dupes) {
+    const orig = ensure(d.originalBrand);
+    if (orig) {
+      orig.asOriginal.push(d);
+      if (!orig.allDupes.some((x) => x.slug === d.slug)) orig.allDupes.push(d);
+    }
+    const alt = ensure(d.dupeBrand);
+    if (alt) {
+      alt.asDupe.push(d);
+      if (!alt.allDupes.some((x) => x.slug === d.slug)) alt.allDupes.push(d);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+
+export function computeDupeMetrics(dupe) {
   const orig10 = pricePer10ml(dupe.originalPrice, dupe.originalVolumeMl);
   const dupe10 = pricePer10ml(dupe.dupePrice, dupe.dupeVolumeMl);
   const savingsEur = Math.max(0, dupe.originalPrice - dupe.dupePrice);
   const savingsPct = orig10 > 0 ? Math.max(0, Math.round(((orig10 - dupe10) / orig10) * 100)) : 0;
+  const priceRatio = dupe10 > 0 ? orig10 / dupe10 : 0;
+  const ratioLabel =
+    priceRatio >= 2
+      ? `Prix ÷ ${priceRatio >= 10 ? Math.round(priceRatio) : priceRatio.toFixed(1).replace('.', ',')}`
+      : '';
+  const barDupePct = orig10 > 0 ? Math.min(100, Math.max(4, Math.round((dupe10 / orig10) * 100))) : 100;
   const totalVotes = (dupe.agreeCount || 0) + (dupe.disagreeCount || 0);
   const agreePct = totalVotes > 0 ? Math.round(((dupe.agreeCount || 0) / totalVotes) * 100) : 100;
-  return { orig10, dupe10, savingsEur, savingsPct, totalVotes, agreePct };
+  return { orig10, dupe10, savingsEur, savingsPct, priceRatio, ratioLabel, barDupePct, totalVotes, agreePct };
+}
+
+export function buildDupeFaq(dupe, active) {
+  const m = computeDupeMetrics(dupe);
+  const actName = active ? active.name : dupe.activeSlug;
+  const timingText = active
+    ? active.timing === 'matin'
+      ? 'plutôt le matin'
+      : active.timing === 'soir'
+        ? 'plutôt le soir'
+        : 'matin et/ou soir'
+    : 'selon ta tolérance';
+  return [
+    {
+      q: `Est-ce que ${dupe.dupeBrand} ${dupe.dupeName} est un vrai dupe de ${dupe.originalBrand} ${dupe.originalName} ?`,
+      a: `Ils partagent une approche proche autour de l’actif ${actName} (score de similitude estimé à ${dupe.similarityScore} %, approuvé par ${m.agreePct} % des votes). ${dupe.keyDifferences}`,
+    },
+    {
+      q: `Combien économises-tu vraiment au 10 ml ?`,
+      a: `Ramené au 10 ml, ${dupe.originalBrand} revient à environ ${formatEur(m.orig10)} contre ${formatEur(m.dupe10)} pour ${dupe.dupeBrand}, soit -${m.savingsPct} % au 10 ml${m.ratioLabel ? ` (${m.ratioLabel})` : ''}. Prix indicatifs constatés en boutique.`,
+    },
+    {
+      q: `Comment intégrer ce dupe dans ta routine ?`,
+      a: `L’actif ${actName} s’utilise ${timingText}.${active?.photosensitizing ? ' Applique un SPF 30 à 50+ chaque matin.' : ''} Vérifie toujours la compatibilité avec tes autres sérums dans le vérificateur avant de superposer.`,
+    },
+  ];
+}
+
+export function buildActiveFaq(active) {
+  const timingLabel =
+    active.timing === 'matin' ? 'le matin' : active.timing === 'soir' ? 'le soir' : 'matin et soir';
+  return [
+    {
+      q: `À quel moment appliquer ${active.name} ?`,
+      a: `${active.name} s’applique idéalement ${timingLabel}. ${active.tips}`,
+    },
+    {
+      q: `Quel dosage de ${active.name} choisir pour débuter ?`,
+      a: `La concentration usuelle se situe autour de ${active.idealConcentration}. Commence doucement (2 à 3 fois par semaine si l’actif est puissant) et observe la réaction de ta peau.`,
+    },
+    {
+      q: `Faut-il une crème solaire avec ${active.name} ?`,
+      a: active.photosensitizing
+        ? `Oui, ${active.name} est photosensibilisant : un SPF 30 à 50+ chaque matin est indispensable pour protéger ta peau et préserver les résultats.`
+        : `Non, ${active.name} n’est pas photosensibilisant, mais un SPF quotidien reste recommandé pour protéger ta barrière cutanée et prévenir les taches.`,
+    },
+  ];
+}
+
+export function buildRoutineFaq(routine) {
+  return [
+    {
+      q: `À qui s’adresse la routine « ${routine.title} » ?`,
+      a: `Elle est pensée pour les peaux « ${routine.skinType} » avec un budget indicatif de ${routine.budget}. Les actifs choisis sont compatibles entre eux pour limiter les irritations.`,
+    },
+    {
+      q: `En combien de temps vois-tu des résultats ?`,
+      a: `L’hydratation et le confort s’améliorent souvent dès la première semaine. Pour la texture de peau, les imperfections ou les taches, compte en général 4 à 8 semaines d’utilisation régulière.`,
+    },
+    {
+      q: `Faut-il absolument appliquer tous les produits dès le premier jour ?`,
+      a: `Non : introduis un seul nouvel actif à la fois (tous les 5 à 7 jours) pour vérifier que ta peau le tolère bien, et garde un nettoyant doux ainsi qu’un SPF le matin.`,
+    },
+  ];
 }
 
 const DUPE_GROUP_MAP = new Map([
@@ -616,7 +722,10 @@ export function renderActifsIndexPage({ actives }) {
       .join('')}
   </div>
 
-  <p id="actifs-empty" class="surface-tinted" hidden>Aucun actif ne correspond à cette recherche.</p>
+  <div id="actifs-empty" class="surface-tinted" hidden>
+    <p style="margin:0 0 10px">Aucun actif ne correspond à cette recherche.</p>
+    <button type="button" class="btn-secondary btn-compact" data-request-missing-term="actifs">Demander cet actif</button>
+  </div>
 
   <section class="section-block" id="actifs-section-trends" style="margin-top:16px">
     <h2>Nouveaux actifs en vogue</h2>
@@ -695,6 +804,20 @@ export function renderActifDetailPage({ active, actives, relatedDupes, hasAwin =
           </section>`
         : ''
     }
+
+    <section class="surface section-block">
+      <h2>Questions fréquentes sur ${escapeHtml(active.name)}</h2>
+      <div class="faq-list">
+        ${buildActiveFaq(active)
+          .map(
+            (item) => `<details name="faq">
+              <summary>${escapeHtml(item.q)}</summary>
+              <p>${escapeHtml(item.a)}</p>
+            </details>`
+          )
+          .join('')}
+      </div>
+    </section>
   </article>
   `;
 }
@@ -709,6 +832,10 @@ export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
     <p class="eyebrow">Comparateur indépendant</p>
     <h1>Dupes d’actifs skincare</h1>
     <p class="lead">Même molécule clé, prix au 10 ml transparent et avis de la communauté pour savoir si l’alternative vaut vraiment le soin culte.</p>
+    <div class="dupes-quick-nav">
+      <a href="/top-dupes" class="chip">Classement Top dupes →</a>
+      <a href="/marques" class="chip">Parcourir par marque →</a>
+    </div>
   </section>
 
   <search>
@@ -728,7 +855,10 @@ export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
       .join('')}
   </div>
 
-  <p id="dupes-empty" class="surface-tinted" hidden>Aucun comparatif ne correspond à cette recherche.</p>
+  <div id="dupes-empty" class="surface-tinted" hidden>
+    <p style="margin:0 0 10px">Aucun comparatif ne correspond à cette recherche.</p>
+    <button type="button" class="btn-secondary btn-compact" data-request-missing-term="dupes">Demander ce dupe</button>
+  </div>
 
   <p class="card-kicker" style="margin:0 0 12px">Prix indicatifs constatés en boutique · Liens partenaires</p>
 
@@ -741,6 +871,29 @@ export function renderDupesIndexPage({ dupes, actives, hasAwin = false }) {
 export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwin = false }) {
   const activeMap = new Map(actives.map((a) => [a.slug, a]));
   const m = computeDupeMetrics(dupe);
+  const sharedActives = Array.isArray(dupe.sharedActives) ? dupe.sharedActives : [];
+  const diffPoints = Array.isArray(dupe.diffPoints) && dupe.diffPoints.length
+    ? dupe.diffPoints
+    : [dupe.keyDifferences].filter(Boolean);
+  const origBrandSlug = makeBrandSlug(dupe.originalBrand);
+  const dupeBrandSlug = makeBrandSlug(dupe.dupeBrand);
+  const faqItems = buildDupeFaq(dupe, active);
+
+  // P4 : pont de compatibilité avec l'actif principal
+  let compatAvoidOrSpace = [];
+  let compatSynergies = [];
+  if (active) {
+    const others = actives
+      .filter((x) => x.slug !== active.slug)
+      .map((other) => ({ other, res: getPairCompatibility(active, other) }));
+    compatAvoidOrSpace = others
+      .filter((x) => x.res.status === 'eviter' || x.res.status === 'espacer')
+      .sort((a, b) => (a.res.status === 'eviter' ? -1 : 1) - (b.res.status === 'eviter' ? -1 : 1))
+      .slice(0, 2);
+    compatSynergies = others
+      .filter((x) => x.res.status === 'synergie')
+      .slice(0, 2);
+  }
 
   return `
   <nav class="breadcrumb" aria-label="Fil d’Ariane">
@@ -758,21 +911,129 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
 
     ${renderDupeCard(dupe, activeMap, { showDetailLink: false, hasAwin })}
 
+    <section class="surface section-block unit-price-visual" aria-label="Comparaison visuelle du prix au 10 ml">
+      <div class="dupe-top">
+        <h2 style="margin:0;font-size:1.05rem">Prix réel au 10 ml</h2>
+        ${m.ratioLabel ? `<span class="ratio-pill mono">${escapeHtml(m.ratioLabel)}</span>` : `<span class="saving-badge">-${m.savingsPct}% au 10 ml</span>`}
+      </div>
+      <div class="unit-bar-row">
+        <div class="unit-bar-meta">
+          <span><strong>${escapeHtml(dupe.originalBrand)}</strong> (${dupe.originalVolumeMl} ml)</span>
+          <span class="mono">${formatEur(m.orig10)} / 10 ml</span>
+        </div>
+        <div class="unit-bar-track">
+          <div class="unit-bar-fill is-original" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="unit-bar-row">
+        <div class="unit-bar-meta">
+          <span><strong>${escapeHtml(dupe.dupeBrand)}</strong> (${dupe.dupeVolumeMl} ml)</span>
+          <span class="mono is-dupe-ink">${formatEur(m.dupe10)} / 10 ml</span>
+        </div>
+        <div class="unit-bar-track">
+          <div class="unit-bar-fill is-dupe" style="width:${m.barDupePct}%"></div>
+        </div>
+      </div>
+      <p class="card-kicker" style="margin:6px 0 0">Prix indicatifs constatés en boutique · ${m.agreePct} % des ${m.totalVotes} avis confirment ce dupe</p>
+    </section>
+
     <div class="btn-row">
       <button type="button" id="open-share-card-btn" class="btn-secondary">Fiche Pinterest / Story</button>
+      <a href="/top-dupes" class="btn-secondary">Classement Top dupes</a>
     </div>
 
     <section class="surface section-block">
-      <h2>Ce qui change vraiment</h2>
-      <p>${escapeHtml(dupe.keyDifferences)}</p>
-      ${
-        active
-          ? `<div class="btn-row">
-              <a href="/actifs/${escapeHtml(active.slug)}" class="btn-secondary">Découvrir l’actif : ${escapeHtml(active.name)}</a>
+      <h2>Ce qu’ils ont en commun vs ce qui change</h2>
+      <div class="dupe-diff-grid">
+        <div class="diff-col is-shared">
+          <h3>En commun</h3>
+          <ul class="diff-list">
+            ${
+              sharedActives.length
+                ? sharedActives.map((s) => `<li><strong>${escapeHtml(s.name)}</strong>${s.role ? ` — ${escapeHtml(s.role)}` : ''}</li>`).join('')
+                : `<li><strong>${escapeHtml(active ? active.name : dupe.activeSlug)}</strong> — actif principal partagé</li>`
+            }
+          </ul>
+        </div>
+        <div class="diff-col is-diff">
+          <h3>Ce qui change vraiment</h3>
+          <ul class="diff-list">
+            ${diffPoints.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+      <p class="science-limits-card">
+        <strong>À savoir (honnêteté formule) :</strong> le score de similitude (${dupe.similarityScore} %) compare les actifs clés déclarés et les retours communauté. Deux formules peuvent aussi varier par le pH, la texture, le parfum ou la concentration exacte quand la marque ne la publie pas.
+      </p>
+      <div class="dupes-quick-nav" style="margin-top:14px">
+        ${origBrandSlug ? `<a href="/marques/${escapeHtml(origBrandSlug)}" class="chip">Tous les dupes ${escapeHtml(dupe.originalBrand)}</a>` : ''}
+        ${dupeBrandSlug && dupeBrandSlug !== origBrandSlug ? `<a href="/marques/${escapeHtml(dupeBrandSlug)}" class="chip">Tous les soins ${escapeHtml(dupe.dupeBrand)}</a>` : ''}
+      </div>
+    </section>
+
+    ${
+      active
+        ? `<section class="surface section-block compat-bridge-card">
+            <h2>Peut-on l’associer à ta routine&nbsp;?</h2>
+            <p class="pair-result-body">L’actif star de ce duo est <strong>${escapeHtml(active.name)}</strong>. Voici les principales associations à retenir avant de superposer :</p>
+            ${
+              compatAvoidOrSpace.length
+                ? `<div class="compat-bridge-group">
+                    <span class="card-kicker">À éviter ou espacer</span>
+                    <div class="compat-bridge-pills">
+                      ${compatAvoidOrSpace
+                        .map(
+                          (x) => `<a href="/melanger/${escapeHtml(makePairSlug(active.slug, x.other.slug))}" class="status-badge ${x.res.meta.badgeClass}">${x.res.meta.icon} ${escapeHtml(active.name)} + ${escapeHtml(x.other.name)}</a>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
+            ${
+              compatSynergies.length
+                ? `<div class="compat-bridge-group">
+                    <span class="card-kicker">Belles synergies</span>
+                    <div class="compat-bridge-pills">
+                      ${compatSynergies
+                        .map(
+                          (x) => `<a href="/melanger/${escapeHtml(makePairSlug(active.slug, x.other.slug))}" class="status-badge ${x.res.meta.badgeClass}">${x.res.meta.icon} ${escapeHtml(active.name)} + ${escapeHtml(x.other.name)}</a>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
+            <div class="btn-row">
               <a href="/?actifs=${escapeHtml(active.slug)}" class="btn-primary">Vérifier dans ma routine</a>
-            </div>`
-          : ''
-      }
+              <a href="/actifs/${escapeHtml(active.slug)}" class="btn-secondary">Fiche ${escapeHtml(active.name)}</a>
+            </div>
+          </section>`
+        : ''
+    }
+
+    <section class="surface section-block">
+      <h2>Questions fréquentes</h2>
+      <div class="faq-list">
+        ${faqItems
+          .map(
+            (item) => `<details name="faq">
+              <summary>${escapeHtml(item.q)}</summary>
+              <p>${escapeHtml(item.a)}</p>
+            </details>`
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <section class="surface-tinted section-block request-dupe-box">
+      <h2 style="margin:0 0 6px;font-size:1.05rem">Tu cherches un autre dupe&nbsp;?</h2>
+      <p class="pair-result-body">Indique le nom d’un soin viral : on priorise les comparatifs les plus demandés.</p>
+      <form class="request-dupe-form" data-request-dupe-form>
+        <label for="request-dupe-input" class="visually-hidden">Nom du soin à comparer</label>
+        <input id="request-dupe-input" type="text" name="term" maxlength="48" placeholder="Ex : Charlotte Tilbury, Sol de Janeiro…" required>
+        <button type="submit" class="btn-primary">Proposer</button>
+      </form>
     </section>
 
     ${
@@ -786,6 +1047,142 @@ export function renderDupeDetailPage({ dupe, active, otherDupes, actives, hasAwi
         : ''
     }
   </article>
+  `;
+}
+
+export function renderTopDupesPage({ dupes, actives, hasAwin = false }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const ranked = dupes
+    .map((d) => ({ dupe: d, metrics: computeDupeMetrics(d) }))
+    .sort((a, b) => b.metrics.savingsPct - a.metrics.savingsPct || b.dupe.similarityScore - a.dupe.similarityScore);
+
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/dupes">Dupes</a></li>
+      <li aria-current="page">Top dupes</li>
+    </ol>
+  </nav>
+
+  <section class="hero-apothecary">
+    <p class="eyebrow">Classement au 10 ml</p>
+    <h1>Top ${ranked.length} des plus grosses économies skincare</h1>
+    <p class="lead">Tous nos comparatifs classés de la plus forte réduction au 10 ml à la plus douce, avec prix indicatifs constatés en boutique.</p>
+    <div class="dupes-quick-nav">
+      <a href="/dupes" class="chip">Filtrer par catégorie</a>
+      <a href="/marques" class="chip">Parcourir par marque →</a>
+    </div>
+  </section>
+
+  <div class="cards-grid">
+    ${ranked
+      .map(
+        (item, idx) => `<div class="top-dupe-wrap">
+          <div class="top-dupe-meta">
+            <span class="top-rank-badge mono">#${idx + 1}</span>
+            ${item.metrics.ratioLabel ? `<span class="ratio-pill mono">${escapeHtml(item.metrics.ratioLabel)}</span>` : ''}
+            <span class="card-kicker">Économie ${formatEur(item.metrics.savingsEur)}</span>
+          </div>
+          ${renderDupeCard(item.dupe, activeMap, { hasAwin })}
+        </div>`
+      )
+      .join('')}
+  </div>
+  `;
+}
+
+export function renderBrandsIndexPage({ brands }) {
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/dupes">Dupes</a></li>
+      <li aria-current="page">Marques</li>
+    </ol>
+  </nav>
+
+  <section class="hero-apothecary">
+    <p class="eyebrow">Index des marques</p>
+    <h1>Dupes skincare par marque</h1>
+    <p class="lead">Retrouve en un tap toutes les marques cultes et leurs alternatives accessibles comparées au 10 ml en France.</p>
+    <div class="dupes-quick-nav">
+      <a href="/top-dupes" class="chip">Classement Top dupes →</a>
+      <a href="/dupes" class="chip">Tous les comparatifs</a>
+    </div>
+  </section>
+
+  <div class="brand-grid">
+    ${brands
+      .map((b) => {
+        const parts = [];
+        if (b.asOriginal.length) parts.push(`${b.asOriginal.length} soin${b.asOriginal.length > 1 ? 's' : ''} culte${b.asOriginal.length > 1 ? 's' : ''}`);
+        if (b.asDupe.length) parts.push(`${b.asDupe.length} alternative${b.asDupe.length > 1 ? 's' : ''}`);
+        return `<a href="/marques/${escapeHtml(b.slug)}" class="card-link">
+          <span class="card-kicker">${escapeHtml(parts.join(' · ') || 'Marque skincare')}</span>
+          <h2>${escapeHtml(b.name)}</h2>
+          <span class="section-link" style="margin-top:auto">Voir ${b.allDupes.length} comparatif${b.allDupes.length > 1 ? 's' : ''} →</span>
+        </a>`;
+      })
+      .join('')}
+  </div>
+  `;
+}
+
+export function renderBrandDetailPage({ brand, actives, otherBrands = [], hasAwin = false }) {
+  const activeMap = new Map(actives.map((a) => [a.slug, a]));
+  const totalCount = brand.allDupes.length;
+  return `
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/marques">Marques</a></li>
+      <li aria-current="page">${escapeHtml(brand.name)}</li>
+    </ol>
+  </nav>
+
+  <section class="hero-apothecary">
+    <p class="eyebrow">Marque skincare</p>
+    <h1>Dupes ${escapeHtml(brand.name)}</h1>
+    <p class="lead">${totalCount} comparatif${totalCount > 1 ? 's' : ''} vérifié${totalCount > 1 ? 's' : ''} autour de ${escapeHtml(brand.name)} : actifs proches, prix au 10 ml et votes communauté.</p>
+    <div class="dupes-quick-nav">
+      <a href="/top-dupes" class="chip">Top dupes</a>
+      <a href="/marques" class="chip">Toutes les marques</a>
+    </div>
+  </section>
+
+  ${
+    brand.asOriginal.length
+      ? `<section class="section-block">
+          <h2>Alternatives moins chères à ${escapeHtml(brand.name)}</h2>
+          <div class="cards-grid">
+            ${brand.asOriginal.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
+          </div>
+        </section>`
+      : ''
+  }
+
+  ${
+    brand.asDupe.length
+      ? `<section class="section-block">
+          <h2>Soins cultes remplacés par ${escapeHtml(brand.name)}</h2>
+          <div class="cards-grid">
+            ${brand.asDupe.map((d) => renderDupeCard(d, activeMap, { hasAwin })).join('')}
+          </div>
+        </section>`
+      : ''
+  }
+
+  ${
+    otherBrands.length
+      ? `<section class="section-block">
+          <h2>Autres marques comparées</h2>
+          <div class="dupes-quick-nav">
+            ${otherBrands.slice(0, 12).map((b) => `<a href="/marques/${escapeHtml(b.slug)}" class="chip">${escapeHtml(b.name)}</a>`).join('')}
+          </div>
+        </section>`
+      : ''
+  }
   `;
 }
 
@@ -874,6 +1271,20 @@ export function renderRoutineDetailPage({ routine, actives, relatedDupes = [], h
           </section>`
         : ''
     }
+
+    <section class="section-block">
+      <h2>Questions fréquentes</h2>
+      <div class="faq-list">
+        ${buildRoutineFaq(routine)
+          .map(
+            (item) => `<details name="faq">
+              <summary>${escapeHtml(item.q)}</summary>
+              <p>${escapeHtml(item.a)}</p>
+            </details>`
+          )
+          .join('')}
+      </div>
+    </section>
   </article>
   `;
 }

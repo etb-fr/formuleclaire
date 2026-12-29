@@ -15,6 +15,15 @@ export const SEED_DUPES = [
     summary:
       "Acide L-ascorbique à 15 %, vitamine E et acide férulique à pH acide, comme chez SkinCeuticals. Le flacon est plus basique et il se conserve un peu moins longtemps, mais l’écart de prix est énorme.",
     keyDifferences: 'Texture plus aqueuse chez Geek & Gorgeous ; à conserver au frais pour ralentir l’oxydation.',
+    sharedActives: [
+      { name: 'Acide L-ascorbique 15 %', role: 'Éclat, taches et antioxydant' },
+      { name: 'Vitamine E (tocophérol)', role: 'Renforce et stabilise la vitamine C' },
+      { name: 'Acide férulique', role: 'Prolonge l’action antioxydante' },
+    ],
+    diffPoints: [
+      'C-Glow est plus liquide (eau) et sans le flacon ambré breveté : garde-le au frigo pour ralentir l’oxydation.',
+      'SkinCeuticals utilise une forme stabilisée de longue durée, ce qui explique une partie du prix (et du marketing).',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Geek+Gorgeous+C-Glow+Vitamine+C+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=vitamine%20c%20serum',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=serum+vitamine+c',
@@ -38,6 +47,14 @@ export const SEED_DUPES = [
     summary:
       "Alternative coréenne culte au salicylate de bétaïne (plus doux que l'acide salicylique pur ; dosé à 0,9 % en version Europe contre 4 % en version Corée/US). Moins décapante pour les peaux sensibles tout en aidant sur les points noirs.",
     keyDifferences: "Plus douce que Paula's Choice (moins de fini huileux), top pour débuter si tu as des pores dilatés.",
+    sharedActives: [
+      { name: 'Actif BHA (salicylate vs acide salicylique)', role: 'Désincruste les pores et points noirs' },
+      { name: 'Niacinamide (2 % chez COSRX)', role: 'Aide à réguler le sébum et lisser le grain' },
+    ],
+    diffPoints: [
+      'COSRX utilise du salicylate de bétaïne (dosé à 0,9 % en version UE contre 4 % en version Corée/US), plus doux que les 2 % d’acide salicylique pur de Paula’s Choice.',
+      'Texture plus aqueuse et moins huileuse chez COSRX : idéal pour débuter ou si ta peau tiraille vite.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=COSRX+BHA+Blackhead+Power+Liquid+100ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=COSRX%20BHA',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=COSRX+BHA',
@@ -61,6 +78,14 @@ export const SEED_DUPES = [
     summary:
       "Formule française toute simple avec de la niacinamide à haute dose et du zinc qui limite la brillance, pour quatre fois moins cher. Un grand classique petit budget en France.",
     keyDifferences: 'Concentration 10 % chez Aroma-Zone vs 12 % chez Typology (souvent plus douce sur peau sensible).',
+    sharedActives: [
+      { name: 'Niacinamide (vitamine B3)', role: 'Pores, rougeurs et régulation du sébum' },
+      { name: 'Zinc PCA', role: 'Limite la brillance et apaise les imperfections' },
+    ],
+    diffPoints: [
+      '10 % chez Aroma-Zone contre 12 % chez Typology : deux dosages élevés, le 10 % pique souvent moins les peaux sensibles.',
+      'Formule française minimaliste vendue en boutique et en ligne à prix direct fabricant chez Aroma-Zone.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Aroma-Zone+Serum+Niacinamide+10+Zinc+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=niacinamide%2010%20zinc',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=serum+niacinamide+zinc',
@@ -84,6 +109,14 @@ export const SEED_DUPES = [
     summary:
       "Concentré en acides hyaluroniques de différents poids moléculaires pour repulper et hydrater sans parfum ni alcool, avec une économie supérieure à 80 %.",
     keyDifferences: 'Pas de vitamine B5 (panthénol) ni de parfum dans la version Aroma-Zone : texture gel-eau très pure.',
+    sharedActives: [
+      { name: 'Acide hyaluronique multi-poids', role: 'Hydrate en surface et repulpe la peau' },
+      { name: 'Glycérine végétale', role: 'Retient l’eau et limite la déshydratation' },
+    ],
+    diffPoints: [
+      'Pas de panthénol (vitamine B5) ni de madécassoside chez Aroma-Zone, mais zéro parfum et zéro alcool.',
+      'Texture gel-eau fraîche et très concentrée (3,5 %) : applique-la toujours sur peau encore légèrement humide.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Aroma-Zone+Serum+Acide+Hyaluronique+3.5+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=acide%20hyaluronique%20serum',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=serum+acide+hyaluronique',
@@ -107,6 +140,14 @@ export const SEED_DUPES = [
     summary:
       "Ce sérum mise sur la niacinamide et des actifs hydratants avec un complexe barrière, sans le parfum pastèque fort ni les nacres cosmétiques de Glow Recipe.",
     keyDifferences: 'Fini glow plus naturel et sans parfum chez Byoma, enrichi en céramides pour les peaux sensibles.',
+    sharedActives: [
+      { name: 'Niacinamide', role: 'Unifie le teint et réveille l’éclat' },
+      { name: 'Acide hyaluronique', role: 'Donne un fini rebondi immédiat' },
+    ],
+    diffPoints: [
+      'Byoma retire le parfum pastèque et les nacres réflectrices de lumière : le glow vient surtout de l’hydratation.',
+      'Byoma ajoute des céramides et du cholestérol pour renforcer ta barrière cutanée au quotidien.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Byoma+Brightening+Serum+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-illuminateur-P10043554.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=Byoma+serum',
@@ -130,6 +171,14 @@ export const SEED_DUPES = [
     summary:
       "On retrouve le même actif clé (rétinaldéhyde encapsulé) à un dosage quasi identique, dans une texture jaune fluide pour plus de cinq fois moins cher.",
     keyDifferences: 'Medik8 propose plus de paliers de dosage (1 à 20) et une texture crème plus enveloppante.',
+    sharedActives: [
+      { name: 'Rétinaldéhyde (0,05 % vs 0,06 %)', role: 'Lisse le grain de peau et aide sur les imperfections' },
+      { name: 'Actifs hydratants & apaisants', role: 'Limitent la sécheresse liée aux rétinoïdes' },
+    ],
+    diffPoints: [
+      'Geek & Gorgeous propose un palier proche (0,05 % contre 0,06 %) mais une gamme plus courte que Medik8 (1 à 20).',
+      'Texture émulsion fluide jaune légère chez Geek & Gorgeous, contre crème-sérum plus enveloppante chez Medik8.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Geek+Gorgeous+A-Game+5+Retinal+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=retinal%20serum',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=serum+retinal',
@@ -154,6 +203,14 @@ export const SEED_DUPES = [
       "Rétinol encapsulé + niacinamide + 3 céramides essentiels dans une texture gel-crème douce qui protège la barrière cutanée, à moins de la moitié du prix de La Roche-Posay.",
     keyDifferences:
       "Sans parfum et enrichi en extrait de racine de réglisse chez CeraVe ; texture plus soyeuse et vitamine B3 à haute dose chez La Roche-Posay.",
+    sharedActives: [
+      { name: 'Rétinol encapsulé', role: 'Renouvelle la peau en respectant la limite UE (≤ 0,3 %)' },
+      { name: 'Niacinamide (vitamine B3)', role: 'Apaise et soutient la barrière cutanée' },
+    ],
+    diffPoints: [
+      'CeraVe est sans parfum et ajoute 3 céramides + extrait de racine de réglisse (idéal sur marques post-boutons).',
+      'La Roche-Posay offre une texture plus soyeuse et une concentration de vitamine B3 pensée pour le confort.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=CeraVe+Serum+Retinol+Anti-Marques+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=serum%20retinol',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=CeraVe+serum+retinol',
@@ -177,6 +234,14 @@ export const SEED_DUPES = [
     summary:
       "Base riche en Bifida Ferment Lysate et ferments probiotiques pour retrouver une peau reposée et rebondie au réveil, dans un flacon identique de 50 ml.",
     keyDifferences: 'Version coréenne 5X enrichie en ferments lactiques et niacinamide ; flacon identique 50 ml.',
+    sharedActives: [
+      { name: 'Bifida Ferment Lysate', role: 'Soutient la barrière et l’aspect reposé au réveil' },
+      { name: 'Acide hyaluronique & glycérine', role: 'Hydratent et lissent les ridules de déshydratation' },
+    ],
+    diffPoints: [
+      'Missha 5X ajoute davantage de ferments lactiques et de la niacinamide pour booster l’éclat global.',
+      'Estée Lauder reste un flacon plus luxueux et très testé en laboratoire, mais le format 50 ml est identique.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Missha+Time+Revolution+Night+Repair+Ampoule+5X+50ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=serum%20bifida%20ferment',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=Missha+Time+Revolution',
@@ -200,6 +265,14 @@ export const SEED_DUPES = [
     summary:
       "Plébiscité sur TikTok France pour les marques post-acné, le duo niacinamide + acide tranexamique + arbutine cible efficacement l'homogénéité du teint pour moins de la moitié du prix.",
     keyDifferences: 'Actifs différents (TXA/Niacinamide vs viniférine) mais objectif anti-taches identique ; sans parfum chez Anua.',
+    sharedActives: [
+      { name: 'Actifs éclat anti-taches', role: 'Aident à estomper les marques post-acné et taches' },
+      { name: 'Squalane & agents hydratants', role: 'Maintiennent une peau souple sans tirer' },
+    ],
+    diffPoints: [
+      'Les molécules principales diffèrent : trio niacinamide 10 % + TXA 4 % + arbutine chez Anua vs viniférine de vigne chez Caudalie.',
+      'Anua est sans parfum et plus concentré en niacinamide : commence 1 soir sur 2 si ta peau est réactive.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Anua+Niacinamide+10+TXA+4+Serum+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/niacinamide-10%25-txa-4%25-serum---serum-visage-eclaircissant-et-anti-age-P1000212545.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=Anua+serum',
@@ -223,6 +296,14 @@ export const SEED_DUPES = [
     summary:
       "Texture lactée aux céramides pour un fini doux et lumineux sans tiraillements. Le flacon Byoma est un peu plus généreux (150 ml) et facile à trouver en France.",
     keyDifferences: 'Version Byoma plus fluide et immédiatement absorbée ; rapport qualité-prix redoutable au 10 ml.',
+    sharedActives: [
+      { name: 'Céramides', role: 'Renforcent la barrière cutanée contre les tiraillements' },
+      { name: 'Agents hydratants (acide hyaluronique / lipides)', role: 'Fini souple et lumineux (« glass skin »)' },
+    ],
+    diffPoints: [
+      'Byoma a une texture plus aqueuse qui pénètre plus vite ; Rhode Glazing Milk laisse un film un peu plus velouté.',
+      'Les deux sont faciles à acheter en France (Rhode est disponible chez Sephora.fr), mais Byoma coûte moins de la moitié au 10 ml.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Byoma+Hydrating+Milky+Toner+150ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/lotion-tonique-laiteuse-hydratante---lotion-tonique-apaisante-P10055881.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=tonique+lacte+ceramides',
@@ -246,6 +327,14 @@ export const SEED_DUPES = [
     summary:
       "Pour celles qui veulent l'hydratation céramides + acide hyaluronique sans dépenser 36 €, cette lotion ultra-douce en grand format assure une barrière cutanée souple matin et soir.",
     keyDifferences: 'Texture lotion fluide classique (plus riche que le refiner aqueux de Laneige), mais 236 ml en parapharmacie.',
+    sharedActives: [
+      { name: 'Céramides', role: 'Protègent et réparent la barrière cutanée' },
+      { name: 'Acide hyaluronique', role: 'Hydratation souple matin et soir' },
+    ],
+    diffPoints: [
+      'CeraVe est une lotion fluide classique (plus nourrissante) alors que Laneige est une eau lactée avec des peptides.',
+      'Avec 236 ml, le flacon CeraVe se trouve partout en parapharmacie en France pour un coût au 10 ml minuscule.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=CeraVe+Lait+Hydratant+236ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=Laneige%20Cream%20Skin',
     nocibeUrl: 'https://www.nocibe.fr/fr/p/5010522344',
@@ -269,6 +358,14 @@ export const SEED_DUPES = [
     summary:
       "Complexe multi-peptides repulpant (Matrixyl, Argireline, acides aminés) à glisser sous ta crème habituelle, avec plus de 50 € d’écart sur la facture.",
     keyDifferences: 'Format sérum (à sceller avec une crème) contre format gel-crème tout-en-un chez Drunk Elephant.',
+    sharedActives: [
+      { name: 'Complexe multi-peptides', role: 'Soutient la fermeté et l’aspect rebondi' },
+      { name: 'Acides aminés hydratants', role: 'Améliorent la souplesse de la peau' },
+    ],
+    diffPoints: [
+      'The Ordinary est un sérum fluide à recouvrir d’une crème hydratante ; Protini est une crème tout-en-un prête à l’emploi.',
+      'Pas de récipient airless chez The Ordinary, mais un flacon pipette simple qui divise le budget par plus de 2.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Multi-Peptide+HA+Serum+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-multi-peptides-ha---serum-anti-age-P10045394.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=The+Ordinary+peptides',
@@ -292,6 +389,14 @@ export const SEED_DUPES = [
     summary:
       "Grand format 280 ml qui réunit 5 types de PDRN et de la vitamine B5 (panthénol) pour apaiser et repulper la peau. Le prix au 10 ml est divisé par plus de 15.",
     keyDifferences: 'Texture toner aqueux très généreuse chez COSRX (280 ml) vs sérum gel rose plus concentré en peptides chez Medicube (30 ml).',
+    sharedActives: [
+      { name: 'PDRN', role: 'Soutient la souplesse, le rebond et la réparation cutanée' },
+      { name: 'Humectants apaisants', role: 'Calment les tiraillements et boostent le glow' },
+    ],
+    diffPoints: [
+      'COSRX propose un très grand flacon de 280 ml enrichi en panthénol (B5) en texture toner aqueux.',
+      'Medicube (30 ml) est un sérum gel rose plus concentré en peptides : plus sensoriel mais 15× plus cher au 10 ml.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=COSRX+5+PDRN+B5+Vital+Soothing+Toner+280ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=PDRN%20COSRX',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=PDRN+serum',
@@ -315,6 +420,14 @@ export const SEED_DUPES = [
     summary:
       "L'alternative idéale pour obtenir le même coup d'éclat lissant à l'acide lactique sans dépenser près de 90 € : formule simple, efficace et adaptée aux peaux sensibles.",
     keyDifferences: 'Good Genes contient des extraits végétaux apaisants et une texture crémeuse ; The Ordinary est un sérum fluide.',
+    sharedActives: [
+      { name: 'Acide lactique (AHA doux)', role: 'Exfolie en surface et lisse le grain de peau' },
+      { name: 'Agents hydratants', role: 'Atténuent les tiraillements liés à l’exfoliation' },
+    ],
+    diffPoints: [
+      'Sunday Riley ajoute des extraits végétaux (réglisse, figuier de Barbarie) dans une crème riche ; The Ordinary va à l’essentiel (sérum fluide 5 % + HA).',
+      'Si tu débutes avec les AHA, The Ordinary 5 % est souvent plus simple à doser 1 à 2 soirs par semaine.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Lactic+Acid+5+HA+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=The%20Ordinary%20Lactic%20Acid',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=acide+lactique+serum',
@@ -338,6 +451,14 @@ export const SEED_DUPES = [
     summary:
       "Le grand classique du grain de peau lumineux en format XXL (240 ml) : parfait pour le visage (1–2 fois/semaine) et même pour lisser le corps ou les coudes à tout petit prix.",
     keyDifferences: 'P50 contient un cocktail multi-acides + vinaigre/soufre ; The Ordinary mise sur un AHA 7 % pur et simple.',
+    sharedActives: [
+      { name: 'Acides exfoliants (AHA)', role: 'Renouvellent la surface et illuminent le teint terne' },
+      { name: 'Agents hydratants & apaisants', role: 'Compensent l’effet décapant de l’exfoliation' },
+    ],
+    diffPoints: [
+      'La Lotion P50 associe plusieurs acides (AHA, BHA, PHA), du vinaigre et des extraits soufrés avec une odeur marquée.',
+      'The Ordinary 7 % mise sur l’acide glycolique pur en format XXL de 240 ml : sans odeur forte, à limiter à 1–2 soirs/semaine sur le visage.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Glycolic+Acid+7+Exfoliating+Toner+240ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/solution-tonifiante-a-l-acide-glycolique-7%25---lotion-exfoliante-P3921104.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/p/5011745009',
@@ -361,6 +482,14 @@ export const SEED_DUPES = [
     summary:
       "Un soin riche en céramides, acides gras et ectoïne pensé pour réparer les peaux sensibilisées, à un huitième du prix du pot SkinCeuticals.",
     keyDifferences: 'Texture baume-crème un peu plus légère chez Byoma, parfaite le soir après le rétinol ou le rétinal.',
+    sharedActives: [
+      { name: 'Céramides', role: 'Reconstruisent la barrière lipidique des peaux fragiles' },
+      { name: 'Acides gras & lipides', role: 'Limitent la perte en eau et apaisent les gerçures' },
+    ],
+    diffPoints: [
+      'SkinCeuticals utilise un ratio breveté 2:4:2 (céramides, cholestérol, acides gras) en texture baume très riche.',
+      'Byoma ajoute de l’ectoïne dans une texture plus légère et facile à superposer après le rétinol (max 0,3 % UE).',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Byoma+Barrier+Repair+Treatment+50ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/traitement-reparateur-barrier----soin-visage-reparateur-P10055882.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=creme+barriere+ceramides',
@@ -384,6 +513,14 @@ export const SEED_DUPES = [
     summary:
       "Fabriqué par la même maison mère (DECIEM), ce sérum bleu associe 1 % de peptides de cuivre GHK-Cu et plusieurs peptides classiques pour presque moitié prix.",
     keyDifferences: 'Texture plus visqueuse et hydratante chez The Ordinary, vs texture eau ultra-fluide chez NIOD.',
+    sharedActives: [
+      { name: 'Peptides de cuivre (GHK-Cu)', role: 'Soutiennent la souplesse et la réparation cutanée' },
+      { name: 'Peptides complémentaires', role: 'Aident à lisser et repulper la peau' },
+    ],
+    diffPoints: [
+      'Les deux marques appartiennent au même groupe (DECIEM) : NIOD offre une texture eau ultra-fluide et une formule technique pointue.',
+      'The Ordinary est plus épais et plus hydratant (avec acide hyaluronique), pour près de moitié prix.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Multi-Peptide+Copper+Peptides+1+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/serum-multi-peptides-peptides-de-cuivre-1%25---serum-soin-visage-P10058248.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=peptides+de+cuivre',
@@ -407,6 +544,14 @@ export const SEED_DUPES = [
     summary:
       "Squalane pur d'origine végétale sans parfum pour retrouver la sensation de confort et de souplesse anti-froid à petit prix.",
     keyDifferences: 'Format huile sèche (quelques gouttes dans ta crème) vs crème fouettée prête à l’emploi.',
+    sharedActives: [
+      { name: 'Squalane végétal', role: 'Imite les lipides de la peau pour assouplir sans boucher les pores' },
+      { name: 'Formule douce sans parfum', role: 'Confort anti-froid adapté aux peaux réactives' },
+    ],
+    diffPoints: [
+      'Q+A est une huile sèche pure : glisse 2 à 3 gouttes dans ta crème hydratante habituelle.',
+      'Kiehl’s est une crème complète prête à l’emploi avec glycérine et glycoprotéine glaciaire.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Q%2BA+Squalane+Facial+Oil+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=squalane%20visage',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=squalane+huile',
@@ -430,6 +575,14 @@ export const SEED_DUPES = [
     summary:
       "On retrouve 10 % d’acide azélaïque pour calmer les rougeurs diffuses et les marques après boutons, à un tiers du prix de Paula's Choice.",
     keyDifferences: "Texture crème-gel silicone plus mate chez The Ordinary (à appliquer en fin de routine), sans BHA ajouté.",
+    sharedActives: [
+      { name: 'Acide azélaïque 10 %', role: 'Atténue rougeurs diffuses, imperfections et marques' },
+      { name: 'Émollients légers', role: 'Adoucissent la peau sans fini gras' },
+    ],
+    diffPoints: [
+      'The Ordinary a une texture crème-silicone épaisse et mate : mets-la en dernière étape pour éviter les peluches.',
+      'Paula’s Choice ajoute un soupçon d’acide salicylique (BHA) et de réglisse pour une texture plus fluide sous le maquillage.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=The+Ordinary+Azelaic+Acid+Suspension+10+30ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/suspension-d-acide-azelaique-10%25---serum-eclaircissant-P3921099.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=acide+azelaique',
@@ -453,6 +606,14 @@ export const SEED_DUPES = [
     summary:
       "L'allié K-Beauty minimaliste à la Centella asiatica pure pour éteindre rougeurs et tiraillements en quelques jours, sans parfum ni surcharge.",
     keyDifferences: 'Texture ampoule fluide ultra-apaisante (à recouvrir d’une crème) vs masque riche crémeux.',
+    sharedActives: [
+      { name: 'Actifs apaisants barrière', role: 'Calment rapidement les rougeurs et tiraillements' },
+      { name: 'Hydratation douce sans parfum', role: 'Convient aux peaux échauffées ou fragilisées' },
+    ],
+    diffPoints: [
+      'SKIN1004 mise sur l’extrait pur de Centella asiatica en ampoule liquide : applique ta crème par-dessus pour sceller.',
+      'Summer Fridays est un masque-crème riche à la niacinamide et au panthénol, plus occlusif pour la nuit.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=SKIN1004+Madagascar+Centella+Ampoule+55ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/recherche/?q=SKIN1004%20Centella',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=centella+asiatica+serum',
@@ -476,6 +637,14 @@ export const SEED_DUPES = [
     summary:
       "Le solaire coréen le plus aimé de la Gen Z : fini satiné sans trace blanche, filtres organiques nouvelle génération et meilleure protection (SPF 50+) pour moins de la moitié du prix.",
     keyDifferences: 'Texture crème-lait hydratante et légère (sans effet gel siliconé), très agréable sous le maquillage.',
+    sharedActives: [
+      { name: 'Filtres solaires organiques invisibles', role: 'Protection UVA/UVB sans trace blanche' },
+      { name: 'Fini confortable sous maquillage', role: 'Ne peluche pas et n’alourdit pas la peau' },
+    ],
+    diffPoints: [
+      'Beauty of Joseon monte à SPF 50+ PA++++ (contre SPF 30 pour l’Unseen Sunscreen) grâce aux filtres nouvelle génération autorisés en Europe.',
+      'Texture crème-lait hydratante au riz et ferments chez BOJ, contre un gel transparent siliconé chez Supergoop!.',
+    ],
     amazonUrl: 'https://www.amazon.fr/s?k=Beauty+of+Joseon+Relief+Sun+Rice+Probiotics+SPF50+50ml&i=beauty',
     sephoraUrl: 'https://www.sephora.fr/p/relief-sun--rice-probiotics-spf50----ecran-solaire-riz-et-probiotiques-P1000206813.html',
     nocibeUrl: 'https://www.nocibe.fr/fr/search?q=Beauty+of+Joseon+solaire',
